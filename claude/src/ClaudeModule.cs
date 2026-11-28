@@ -1,0 +1,399 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dominik Poschinger
+
+using System.Diagnostics;
+using UeBar.Sdk;
+using static UeBar.Plugins.Claude.ClaudeText;
+
+namespace UeBar.Plugins.Claude;
+
+/// <summary>
+/// Plugin "claude" (P3-1): Claude in ue Bar – content actions for screenshots, the clipboard history, pins and marked
+/// text, a chat (tile, quick command <c>c &lt;question&gt;</c>). Way A: the user's own Claude Code with their subscription
+/// (ue Bar never touches a Claude.ai token); way B: an Anthropic API key. Temporary: the conversation lives only in the
+/// answer window of ue Bar; nothing is stored, and the log has kind, duration and errors only.
+/// </summary>
+public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettingsActions, IContentActionProvider, IQuickCommandProvider, IModuleDiagnostics
+{
+    public const string ModuleId = "claude";
+    public const string ClaudeIcon = "U+E8BD";
+    public const string InstallGuide = "https://code.claude.com/docs/en/setup";
+
+    private readonly Lock _lock = new();
+    private readonly ClaudeCodeBackend _claudeCode;
+    private readonly AnthropicApi _api;
+    private readonly Func<string, IReadOnlyList<string>, bool> _startTerminal;
+    private IModuleContext? _context;
+    private ClaudeOptions _options = ClaudeOptions.Default;
+    private ClaudeCodeStatus? _status;
+    private IReadOnlyList<ClaudeModel> _apiModels = [];
+    private ModuleStatus _moduleStatus = ModuleStatus.Stopped;
+    private int _calls;
+    private int _errors;
+
+    public ClaudeModule()
+        : this(new ClaudeCodeLocator(), null, null, null)
+    {
+    }
+
+    internal ClaudeModule(ClaudeCodeLocator locator, AnthropicApi? api, ClaudeCodeBackend? claudeCode, Func<string, IReadOnlyList<string>, bool>? startTerminal)
+    {
+        _claudeCode = claudeCode ?? new ClaudeCodeBackend(locator, () => _status);
+        _api = api ?? new AnthropicApi();
+        _startTerminal = startTerminal ?? StartTerminal;
+        Locator = locator;
+        TileTypes = [new ChatTileType(this)];
+    }
+
+    internal ClaudeCodeLocator Locator { get; }
+
+    public string Id => ModuleId;
+
+    public string DisplayName => "Claude";
+
+    public string Icon => ClaudeIcon;
+
+    public ModuleStatus Status => _moduleStatus;
+
+    public event EventHandler<ModuleStatus>? StatusChanged;
+
+    public IReadOnlyList<ITileType> TileTypes { get; }
+
+    internal ClaudeOptions Options
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _options;
+            }
+        }
+    }
+
+    internal ClaudeCodeStatus? ClaudeCodeState => _status;
+
+    internal AnthropicApi Api => _api;
+
+    internal ClaudeCodeBackend ClaudeCode => _claudeCode;
+
+    // ------------------------------------------------------------------ lifecycle
+
+    public Task StartAsync(IModuleContext context, CancellationToken cancellationToken)
+    {
+        _context = context;
+        if (context is IUiLanguageInfo language)
+        {
+            Culture = language.UiCulture;
+            language.UiCultureChanged += (_, culture) => Culture = culture;
+        }
+
+        var removed = ClaudeCodeBackend.CleanupLeftovers(_claudeCode.TempRoot);
+        if (removed > 0)
+        {
+            context.Log.Info($"Removed {removed} leftover temporary folders");
+        }
+
+        SetStatus(new ModuleStatus(ModuleState.Starting, T["Status_Checking"]));
+        context.RunBackground("Check Claude Code", ct => RefreshAsync(ct));
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _context = null;
+        SetStatus(ModuleStatus.Stopped);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Checks Claude Code (and with a key the API's model list) and updates the status.</summary>
+    internal async Task RefreshAsync(CancellationToken cancellationToken)
+    {
+        var clock = Stopwatch.StartNew();
+        var status = await _claudeCode.DetectAsync(cancellationToken).ConfigureAwait(false);
+        _status = status;
+        _context?.Log.Info($"Claude Code: {(status.Installed ? $"installed {status.Version}, {(status.LoggedIn ? $"logged in ({status.AuthMethod})" : "not logged in")}" : "not installed")}{(status.Problem is null ? "" : " – check failed")} ({clock.ElapsedMilliseconds} ms)");
+        if (_api.HasKey)
+        {
+            try
+            {
+                _apiModels = await _api.ListModelsAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (ClaudeException ex)
+            {
+                _context?.Log.Info($"API model list: {ex.Kind}");
+            }
+        }
+
+        UpdateStatus();
+    }
+
+    private void UpdateStatus()
+    {
+        var way = WayNow();
+        SetStatus(way switch
+        {
+            ClaudeWay.ClaudeCode => new ModuleStatus(ModuleState.Connected, T["Status_ClaudeCode"]),
+            ClaudeWay.Api => new ModuleStatus(ModuleState.Connected, T["Status_Api"]),
+            _ => new ModuleStatus(ModuleState.Disconnected, NotReadyText()),
+        });
+    }
+
+    private void SetStatus(ModuleStatus status)
+    {
+        _moduleStatus = status;
+        StatusChanged?.Invoke(this, status);
+    }
+
+    // ------------------------------------------------------------------ which way
+
+    /// <summary>The way to use now, or null (nothing usable).</summary>
+    internal ClaudeWay? WayNow()
+    {
+        var options = Options;
+        var claudeCodeReady = _status is { Installed: true, LoggedIn: true } || _status is { Installed: true, Problem: not null };
+        return options.Way switch
+        {
+            WayChoice.ClaudeCodeOnly => _status is { Installed: true } ? ClaudeWay.ClaudeCode : null,
+            WayChoice.ApiOnly => _api.HasKey ? ClaudeWay.Api : null,
+            _ => claudeCodeReady ? ClaudeWay.ClaudeCode : _api.HasKey ? ClaudeWay.Api : _status is null ? ClaudeWay.ClaudeCode : null,
+        };
+    }
+
+    private string NotReadyText() => Options.Way switch
+    {
+        WayChoice.ApiOnly => T["Error_NoKey"],
+        WayChoice.ClaudeCodeOnly when _status is not { Installed: true } => T["Error_NotInstalled"],
+        WayChoice.ClaudeCodeOnly => T["Error_NotLoggedIn"],
+        _ when _status is { Installed: true, LoggedIn: false } => T["Error_NotLoggedInOrKey"],
+        _ => T["Error_NothingReady"],
+    };
+
+    private IClaudeBackend Backend(ClaudeWay way) => way == ClaudeWay.Api ? _api : _claudeCode;
+
+    // ------------------------------------------------------------------ settings
+
+    public IReadOnlyList<SettingField> SettingFields =>
+        ClaudeOptions.Fields(_apiModels, StatusLine(), _status is { Installed: true });
+
+    private string StatusLine() => _status switch
+    {
+        null => T["Status_Checking"],
+        { Installed: false } => T["Settings_NotInstalled"],
+        { Problem: not null } => T["Settings_CheckFailed"],
+        { LoggedIn: true } s => T.Format("Settings_LoggedIn", s.Version ?? "?", s.Subscription is { Length: > 0 } plan ? plan : s.AuthMethod ?? "?"),
+        { } s => T.Format("Settings_NotLoggedIn", s.Version ?? "?"),
+    };
+
+    public Task ApplySettingsAsync(ModuleSettingValues values, CancellationToken cancellationToken)
+    {
+        var options = ClaudeOptions.From(values);
+        var keyChanged = !string.Equals(options.ApiKey, _api.Key, StringComparison.Ordinal);
+        lock (_lock)
+        {
+            _options = options;
+        }
+
+        _api.Key = options.ApiKey;
+        if (keyChanged && _context is { } context)
+        {
+            _apiModels = [];
+            if (_api.HasKey)
+            {
+                context.RunBackground("API models", async ct =>
+                {
+                    try
+                    {
+                        _apiModels = await _api.ListModelsAsync(ct).ConfigureAwait(false);
+                    }
+                    catch (ClaudeException ex)
+                    {
+                        context.Log.Info($"API model list: {ex.Kind}");
+                    }
+                });
+            }
+        }
+
+        if (_context is not null)
+        {
+            UpdateStatus();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public async Task<string?> RunSettingsActionAsync(string key, CancellationToken cancellationToken)
+    {
+        switch (key)
+        {
+            case "openClaudeCode" when _status is { Installed: true } && Locator.Find() is { } exe:
+                // The login runs completely in Anthropic's own flow in the terminal and the browser – ue Bar reads nothing.
+                return _startTerminal(exe, ["auth", "login"]) ? T["Settings_TerminalOpened"] : T["Settings_TerminalFailed"];
+            case "openClaudeCode":
+                return _startTerminal(InstallGuide, []) ? T["Settings_GuideOpened"] : InstallGuide;
+            case "checkClaudeCode":
+                await RefreshAsync(cancellationToken).ConfigureAwait(false);
+                return StatusLine();
+            case "checkApi":
+                var (reachable, detail) = await _api.CheckAsync(cancellationToken).ConfigureAwait(false);
+                _context?.Log.Info($"API check: reachable {reachable}");
+                return detail;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>A new console with <c>claude auth login</c>, or the browser for a web page.</summary>
+    private static bool StartTerminal(string target, IReadOnlyList<string> arguments)
+    {
+        try
+        {
+            if (target.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+                return true;
+            }
+
+            var line = $"\"{target}\" {string.Join(' ', arguments)}";
+            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/d /k \"{line}\"")
+            {
+                UseShellExecute = true,
+                WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            };
+            Process.Start(start)?.Dispose();
+            return true;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ content actions
+
+    public IReadOnlyList<ContentActionInfo> ContentActions =>
+    [
+        .. ClaudeActions.BuiltIn(),
+        .. Options.CustomActions.Select(c => new ContentActionInfo(c.Id, c.Name, c.Kinds) { Icon = "U+E945", Description = T["Action_Custom_Hint"] }),
+    ];
+
+    public TimeSpan ConversationIdleTimeout => Options.IdleTimeout;
+
+    public async Task RunContentActionAsync(ContentActionRequest request, IContentResponse response, CancellationToken cancellationToken)
+    {
+        var options = Options;
+        if (WayNow() is not { } way)
+        {
+            throw new ClaudeException(ClaudeErrorKind.NoKey, NotReadyText());
+        }
+
+        var quick = ClaudeActions.IsQuick(request.ActionId);
+        var model = request.OptionId is { Length: > 0 } chosen ? chosen : options.ModelFor(way, quick);
+        var choices = ClaudeModels.Known
+            .Concat(way == ClaudeWay.Api ? _apiModels : [])
+            .Concat(options.CustomModel is { } custom ? [new ClaudeModel(custom, custom)] : [])
+            .Append(new ClaudeModel(model, ClaudeModels.LabelOf(model, _apiModels)))
+            .DistinctBy(m => m.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(m => new ResponseOption(m.Id, m.Label))
+            .ToList();
+        response.SetOptions(choices, model);
+        response.SetStatus(T.Format(way == ClaudeWay.Api ? "Status_AskingApi" : "Status_AskingClaudeCode", ClaudeModels.LabelOf(model, _apiModels)));
+
+        var claudeRequest = Prompts.Build(request, model, options.CustomActions);
+        var answer = new System.Text.StringBuilder();
+        var clock = Stopwatch.StartNew();
+        Interlocked.Increment(ref _calls);
+        try
+        {
+            await Backend(way).RunAsync(claudeRequest, piece =>
+            {
+                answer.Append(piece);
+                response.Append(piece);
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ClaudeException ex)
+        {
+            Interlocked.Increment(ref _errors);
+            _context?.Log.Warn($"Action {LogName(request.ActionId)} ({way}, {model}): {ex.Kind} after {clock.Elapsed.TotalSeconds:0.0} s");
+            if (ex.Kind is ClaudeErrorKind.NotLoggedIn or ClaudeErrorKind.NotInstalled && _context is { } context)
+            {
+                context.RunBackground("Check Claude Code", ct => RefreshAsync(ct));
+            }
+
+            throw;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _context?.Log.Info($"Action {LogName(request.ActionId)} ({way}, {model}): stopped after {clock.Elapsed.TotalSeconds:0.0} s");
+            throw;
+        }
+
+        _context?.Log.Info($"Action {LogName(request.ActionId)} ({way}, {model}, {request.Origin}, {request.History.Count} earlier turns): {answer.Length} chars in {clock.Elapsed.TotalSeconds:0.0} s");
+        if (request.ActionId is ClaudeActions.Translate or ClaudeActions.Correct)
+        {
+            response.SetResultText(Prompts.ResultOf(answer.ToString()));
+        }
+    }
+
+    /// <summary>The action for the log – an own action only as "custom" (its name could say something private).</summary>
+    private static string LogName(string actionId) => actionId.StartsWith("custom:", StringComparison.Ordinal) ? "custom" : actionId;
+
+    /// <summary>Opens the answer window as a chat (tile, quick command); <paramref name="question"/> is sent at once.</summary>
+    internal async Task<bool> OpenChatAsync(string? question, CancellationToken cancellationToken)
+    {
+        if (_context is not IContentActions actions)
+        {
+            return false;
+        }
+
+        return await actions.RunContentActionAsync(ModuleId, ClaudeActions.Chat, ContentItem.Empty, new ContentActionStart
+        {
+            Origin = ContentOrigin.Chat,
+            Question = string.IsNullOrWhiteSpace(question) ? null : question.Trim(),
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    // ------------------------------------------------------------------ quick command
+
+    public IReadOnlyList<QuickCommandInfo> QuickCommands => [new("c", T["Quick_Description"], ClaudeIcon) { ArgumentOptional = true }];
+
+    public async Task<QuickCommandResult> ExecuteQuickCommandAsync(string prefix, string argument, CancellationToken cancellationToken)
+    {
+        var opened = await OpenChatAsync(argument, cancellationToken).ConfigureAwait(false);
+        return new QuickCommandResult(opened, opened ? T["Quick_Opened"] : T["Quick_Failed"]);
+    }
+
+    // ------------------------------------------------------------------ diagnostics
+
+    public IReadOnlyList<string> GetDiagnostics() =>
+    [
+        $"Claude Code: {(_status is null ? "not checked" : _status.Installed ? $"{_status.Version}, logged in {_status.LoggedIn}" : "not installed")}",
+        $"API key: {(_api.HasKey ? (Options.RememberKey ? "set, remembered" : "set, memory only") : "none")}",
+        $"Way now: {WayNow()?.ToString() ?? "none"} · calls {_calls}, errors {_errors}",
+    ];
+}
+
+/// <summary>Tile "Claude": tap = a new chat in the answer window.</summary>
+internal sealed class ChatTileType(ClaudeModule module) : ITileType
+{
+    public const string TypeId = "claude.chat";
+
+    public string Id => TypeId;
+
+    public string DisplayName => T["Tile_Name"];
+
+    public string Icon => ClaudeModule.ClaudeIcon;
+
+    public IReadOnlyList<TileSize> AllowedSizes => [TileSize.Small, TileSize.Wide];
+
+    public TileSize DefaultSize => TileSize.Small;
+
+    public IReadOnlyList<TileSlot> Slots => [];
+
+    public TileModel CreateTile(TileConfig config)
+    {
+        var tile = new TileModel { Title = DisplayName, Icon = Icon, StateText = config.Size == TileSize.Wide ? T["Tile_Hint"] : null };
+        tile.Elements.Add(new TapAction { Id = "chat", Label = T["Tile_Open"] });
+        tile.Handler = new DelegateInteractionHandler(async (_, _, ct) => await module.OpenChatAsync(null, ct).ConfigureAwait(false));
+        return tile;
+    }
+}

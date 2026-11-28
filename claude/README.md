@@ -1,0 +1,88 @@
+# Claude plugin for ue Bar
+
+Claude in [ue Bar](https://github.com/ueD0minik/ue-bar): ask about a screenshot, summarize a clipboard entry, correct
+the text you just marked in Word – and paste the answer straight back. Chat with the tile or `c <question>` in the
+quick search. Nothing is stored.
+
+[Deutsch](README.de.md) · needs **ue Bar 1.7.0** or newer
+
+![The answer window: a question about marked text and a follow-up](images/answer-window.jpg)
+
+## What it does
+
+| Where | How |
+|---|---|
+| After a screenshot (`Win + Alt + S`) | **Actions …** (`Ctrl + K`) on the bar → e.g. *Ask Claude …* |
+| Clipboard history (`Win + V`) | select an entry, `Ctrl + K` → e.g. *Summarize* |
+| A pin | right-click → **Actions** |
+| Marked text in any window | `Win + Alt + C` → e.g. *Correct* → **Paste** |
+| Chat | the tile "Claude", or `c <question>` in the quick search |
+
+Actions: **Ask Claude …** (content plus your own question) · **Summarize** · **Explain** · **Translate** (DE ↔ EN,
+recognized automatically) · **Correct** (spelling and grammar, ready to paste) · **Text from image + question** · and
+your own short actions (name + instruction) from the settings.
+
+The answer appears in a window of ue Bar: Markdown, **Copy** (`Ctrl + Shift + C`), **Pin**, **Paste** into the window
+the content came from, a field for follow-ups, a switcher for the model of this one question, **New chat**. Answers come
+in the language of your question (German if unclear).
+
+## Two ways to Claude
+
+**A – your Claude subscription through Claude Code (recommended).** The plugin starts your own, unchanged
+[Claude Code](https://code.claude.com/docs/en/setup) (`claude -p`) and reads its answer. ue Bar never sees, stores or
+reads a Claude.ai token – Anthropic's rules do not allow other apps to offer their own Claude.ai login or to keep its
+credentials, and this plugin does not.
+
+- **Log in:** Settings → Plugins → Claude → **Open Claude Code**. A terminal opens with `claude auth login`; the login
+  runs completely in Anthropic's own flow in the browser. Then **Check again**.
+- **Not installed?** The settings link to the official installation guide. The plugin does not install Claude Code.
+- Every call runs with a fixed, narrow frame: **no tools** (no shell, no files, no web), **no MCP servers**, **no
+  customizations** (no CLAUDE.md, hooks, skills, plugins – `--safe-mode`), in a new **empty temporary folder**. Your own
+  Claude Code sessions and settings are not touched.
+- Your subscription limits apply. When one is reached, the window says so (and from when it is available again).
+
+**B – an Anthropic API key.** For PCs without Claude Code. Enter the key in the settings. **"Remember on this PC"** is
+off by default: the key then lives only in memory until ue Bar ends – nothing on the disk. On: stored encrypted with
+Windows DPAPI. **Check API** tells whether the API is reachable from this network (school networks often block it) and
+whether the key works.
+
+**Automatic** (default) takes Claude Code when it is installed and logged in, otherwise the key. You can also choose
+"Only Claude Code" or "Only API key".
+
+## Models, limits and costs
+
+| Field | With Claude Code (subscription) | With the API (paid per use) |
+|---|---|---|
+| Model for chat and questions | **Opus 5.5** | **Sonnet 5.5** |
+| Model for short actions (summarize, translate, correct …) | **Sonnet 5.5** | **Haiku 5.5** |
+
+Opus uses up subscription limits faster and costs more through the API. With a key the list shows the models the API
+offers; "Own model" takes any model name.
+
+## Nothing is stored
+
+- The conversation lives only in the answer window. It is gone when you close the window, on **New chat**, and after a
+  time without use (default 15 minutes, settable).
+- No history. The log names action, way, model, duration and errors – never content, never the key.
+- Claude Code writes **no session files** for these calls (`--no-session-persistence`); should one still appear for the
+  call's temporary folder, it is deleted right away. Images go as content of the message – there is no image file.
+- **Honestly:** locally nothing is kept. What Anthropic keeps on its servers follows your account or API terms and the
+  privacy settings of your Claude account.
+
+## At school
+
+- Use your **own** API key in its **own workspace** with a **spending limit** (console.anthropic.com), leave "Remember
+  on this PC" off, and revoke the key when you no longer need it.
+- **Portable, without installing:** put `ueBar-<version>-portable.exe` and the unzipped plugin as `plugins\claude\` in
+  one folder – or unzip `ueBar-portable-claude-<version>.zip` from the release – on a stick or in the school OneDrive and
+  start the exe. Nothing is installed, no admin rights, a write-protected stick works. ue Bar asks once per PC and user
+  whether to allow the plugin (a school profile that is deleted at logoff means it asks again).
+
+## Install
+
+[Releases](https://github.com/ueD0minik/ue-bar-plugins/releases) → `ueBar-plugin-claude-<version>.zip` → in ue Bar
+**Settings → Plugins → Add plugin …** → allow → **Restart now**.
+
+## License
+
+GPL-3.0-or-later. Not an official product of Anthropic.

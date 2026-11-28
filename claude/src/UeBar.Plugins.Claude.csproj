@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plugin "claude" for ue Bar: chat, quick command and content actions with Claude – through the user's own,
+       unchanged Claude Code (subscription) or an Anthropic API key. References only the UeBar.Sdk package. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>UeBar.Plugins.Claude</RootNamespace>
+    <AssemblyName>UeBar.Plugins.Claude</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UeBar.Sdk" Version="$(UeBarSdkVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="UeBar.Plugins.Claude.Tests" />
+  </ItemGroup>
+</Project>

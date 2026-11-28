@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Action_Ask" xml:space="preserve">
+    <value>Claude fragen …</value>
+  </data>
+  <data name="Action_Ask_Hint" xml:space="preserve">
+    <value>Inhalt plus eigene Frage</value>
+  </data>
+  <data name="Action_Chat" xml:space="preserve">
+    <value>Chat mit Claude</value>
+  </data>
+  <data name="Action_Correct" xml:space="preserve">
+    <value>Korrigieren</value>
+  </data>
+  <data name="Action_Correct_Hint" xml:space="preserve">
+    <value>Rechtschreibung und Grammatik – direkt einfügbar</value>
+  </data>
+  <data name="Action_Custom_Hint" xml:space="preserve">
+    <value>Eigene Aktion</value>
+  </data>
+  <data name="Action_Explain" xml:space="preserve">
+    <value>Erklären</value>
+  </data>
+  <data name="Action_Explain_Hint" xml:space="preserve">
+    <value>Einfach und verständlich</value>
+  </data>
+  <data name="Action_ImageText" xml:space="preserve">
+    <value>Text aus Bild + Frage</value>
+  </data>
+  <data name="Action_ImageText_Hint" xml:space="preserve">
+    <value>Liest den Text, dann beantwortet es deine Frage</value>
+  </data>
+  <data name="Action_Summarize" xml:space="preserve">
+    <value>Zusammenfassen</value>
+  </data>
+  <data name="Action_Summarize_Hint" xml:space="preserve">
+    <value>Das Wichtigste in Kürze</value>
+  </data>
+  <data name="Action_Translate" xml:space="preserve">
+    <value>Übersetzen (DE ↔ EN)</value>
+  </data>
+  <data name="Action_Translate_Hint" xml:space="preserve">
+    <value>Erkennt die Sprache – direkt einfügbar</value>
+  </data>
+  <data name="Api_Ok" xml:space="preserve">
+    <value>Die Anthropic-API ist erreichbar und der Schlüssel funktioniert.</value>
+  </data>
+  <data name="Api_ReachableNoKey" xml:space="preserve">
+    <value>Die Anthropic-API ist aus diesem Netz erreichbar. Gib einen Schlüssel ein, um sie zu nutzen.</value>
+  </data>
+  <data name="Api_Status" xml:space="preserve">
+    <value>Die Anthropic-API antwortete mit Status {0}.</value>
+  </data>
+  <data name="Error_Api" xml:space="preserve">
+    <value>Die Anthropic-API meldete einen Fehler ({0}).</value>
+  </data>
+  <data name="Error_ApiLimit" xml:space="preserve">
+    <value>Limit der API erreicht – gleich noch einmal versuchen.</value>
+  </data>
+  <data name="Error_Billing" xml:space="preserve">
+    <value>Kein Guthaben mehr auf dem API-Konto (oder das Ausgabenlimit ist erreicht).</value>
+  </data>
+  <data name="Error_ClaudeCode" xml:space="preserve">
+    <value>Claude Code meldete ein Problem: {0}</value>
+  </data>
+  <data name="Error_InvalidKey" xml:space="preserve">
+    <value>Der API-Schlüssel ist ungültig (oder wurde widerrufen).</value>
+  </data>
+  <data name="Error_KeyNotAllowed" xml:space="preserve">
+    <value>Dieser API-Schlüssel darf das nicht.</value>
+  </data>
+  <data name="Error_Limit" xml:space="preserve">
+    <value>Dein Claude-Limit ist erreicht – später noch einmal versuchen oder einen API-Schlüssel nutzen.</value>
+  </data>
+  <data name="Error_LimitUntil" xml:space="preserve">
+    <value>Dein Claude-Limit ist erreicht – wieder verfügbar ab {0}.</value>
+  </data>
+  <data name="Error_Model" xml:space="preserve">
+    <value>Dieses Modell ist nicht verfügbar. Wähle in den Einstellungen ein anderes.</value>
+  </data>
+  <data name="Error_Network" xml:space="preserve">
+    <value>Die Anthropic-API ist aus diesem Netz nicht erreichbar. Schul- und Firmennetze sperren sie oft – anderes Netz oder Claude Code versuchen.</value>
+  </data>
+  <data name="Error_NoAnswer" xml:space="preserve">
+    <value>Es kam keine Antwort.</value>
+  </data>
+  <data name="Error_NoKey" xml:space="preserve">
+    <value>Kein API-Schlüssel eingegeben (Einstellungen → Plugins → Claude).</value>
+  </data>
+  <data name="Error_NotInstalled" xml:space="preserve">
+    <value>Claude Code ist nicht installiert. Installiere es mit der offiziellen Anleitung oder nutze einen API-Schlüssel.</value>
+  </data>
+  <data name="Error_NotLoggedIn" xml:space="preserve">
+    <value>Claude Code ist nicht angemeldet. Einstellungen → Plugins → Claude → „Claude Code öffnen“.</value>
+  </data>
+  <data name="Error_NotLoggedInOrKey" xml:space="preserve">
+    <value>Bei Claude Code anmelden oder einen API-Schlüssel eingeben.</value>
+  </data>
+  <data name="Error_NothingReady" xml:space="preserve">
+    <value>Weder Claude Code noch ein API-Schlüssel ist eingerichtet.</value>
+  </data>
+  <data name="Error_Overloaded" xml:space="preserve">
+    <value>Claude ist gerade überlastet – gleich noch einmal versuchen.</value>
+  </data>
+  <data name="Error_StatusTimeout" xml:space="preserve">
+    <value>Claude Code hat nicht rechtzeitig geantwortet.</value>
+  </data>
+  <data name="Error_TooLarge" xml:space="preserve">
+    <value>Der Inhalt ist zu groß (z. B. ein sehr großes Bild).</value>
+  </data>
+  <data name="Error_TooOld" xml:space="preserve">
+    <value>Dieses Claude Code ist zu alt für die ue Bar – bitte aktualisieren („claude update“).</value>
+  </data>
+  <data name="Quick_Description" xml:space="preserve">
+    <value>Claude fragen</value>
+  </data>
+  <data name="Quick_Failed" xml:space="preserve">
+    <value>Claude konnte nicht geöffnet werden.</value>
+  </data>
+  <data name="Quick_Opened" xml:space="preserve">
+    <value>Claude antwortet in seinem Fenster.</value>
+  </data>
+  <data name="Settings_ActionInstruction" xml:space="preserve">
+    <value>Anweisung</value>
+  </data>
+  <data name="Settings_ActionInstruction_Example" xml:space="preserve">
+    <value>z. B. Mach daraus drei Stichpunkte.</value>
+  </data>
+  <data name="Settings_ActionKind" xml:space="preserve">
+    <value>Für</value>
+  </data>
+  <data name="Settings_ActionName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Settings_ActionName_Example" xml:space="preserve">
+    <value>z. B. Stichpunkte</value>
+  </data>
+  <data name="Settings_Actions" xml:space="preserve">
+    <value>Eigene Kurz-Aktionen</value>
+  </data>
+  <data name="Settings_ActionsAdd" xml:space="preserve">
+    <value>Aktion hinzufügen</value>
+  </data>
+  <data name="Settings_Actions_Hint" xml:space="preserve">
+    <value>Erscheinen neben Zusammenfassen, Übersetzen … mit ihrem Namen und führen deine Anweisung auf den Inhalt aus.</value>
+  </data>
+  <data name="Settings_ApiKey" xml:space="preserve">
+    <value>API-Schlüssel</value>
+  </data>
+  <data name="Settings_ApiKey_Hint" xml:space="preserve">
+    <value>Dein eigener Schlüssel von console.anthropic.com. Kostet pro Nutzung. Für die Schule: ein eigener Schlüssel in einem eigenen Workspace mit Ausgabenlimit, bei Bedarf widerrufen.</value>
+  </data>
+  <data name="Settings_CheckApi" xml:space="preserve">
+    <value>API prüfen</value>
+  </data>
+  <data name="Settings_CheckApi_Hint" xml:space="preserve">
+    <value>Ist die Anthropic-API aus diesem Netz erreichbar, funktioniert der Schlüssel?</value>
+  </data>
+  <data name="Settings_CheckFailed" xml:space="preserve">
+    <value>Claude Code gefunden, aber sein Status ließ sich nicht lesen.</value>
+  </data>
+  <data name="Settings_CheckStatus" xml:space="preserve">
+    <value>Erneut prüfen</value>
+  </data>
+  <data name="Settings_ClaudeCode" xml:space="preserve">
+    <value>Claude Code (dein Claude-Abo)</value>
+  </data>
+  <data name="Settings_CustomModel" xml:space="preserve">
+    <value>Eigenes Modell</value>
+  </data>
+  <data name="Settings_CustomModel_Hint" xml:space="preserve">
+    <value>Für ein neueres Modell: sein Name (z. B. aus der Anthropic-Doku). Gilt, wo „Eigenes Modell“ gewählt ist.</value>
+  </data>
+  <data name="Settings_GuideOpened" xml:space="preserve">
+    <value>Die Installationsanleitung ist im Browser geöffnet.</value>
+  </data>
+  <data name="Settings_Idle" xml:space="preserve">
+    <value>Chat vergessen nach (Minuten)</value>
+  </data>
+  <data name="Settings_Idle_Hint" xml:space="preserve">
+    <value>Ohne Nutzung vergisst das Antwortfenster das Gespräch und schließt sich. Schließen oder „Neuer Chat“ vergisst sofort.</value>
+  </data>
+  <data name="Settings_InstallGuide" xml:space="preserve">
+    <value>Installationsanleitung</value>
+  </data>
+  <data name="Settings_Install_Hint" xml:space="preserve">
+    <value>Claude Code ist nicht installiert. Die ue Bar installiert es nicht – folge der offiziellen Anleitung von Anthropic, dann „Erneut prüfen“.</value>
+  </data>
+  <data name="Settings_KindBoth" xml:space="preserve">
+    <value>Text und Bild</value>
+  </data>
+  <data name="Settings_KindImage" xml:space="preserve">
+    <value>Bild</value>
+  </data>
+  <data name="Settings_KindText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Settings_LoggedIn" xml:space="preserve">
+    <value>Claude Code {0} – angemeldet ({1}).</value>
+  </data>
+  <data name="Settings_Login_Hint" xml:space="preserve">
+    <value>Öffnet ein Terminal mit „claude auth login“. Die Anmeldung läuft in Anthropics eigenem Ablauf im Browser – die ue Bar sieht und speichert nichts davon. Danach „Erneut prüfen“.</value>
+  </data>
+  <data name="Settings_ModelAuto" xml:space="preserve">
+    <value>Automatisch</value>
+  </data>
+  <data name="Settings_ModelChat" xml:space="preserve">
+    <value>Modell für Chat und Fragen</value>
+  </data>
+  <data name="Settings_ModelChat_Hint" xml:space="preserve">
+    <value>Automatisch: Opus 5.5 mit Claude Code, Sonnet 5.5 mit der API. Opus verbraucht Abo-Limits schneller bzw. kostet über die API mehr.</value>
+  </data>
+  <data name="Settings_ModelCustom" xml:space="preserve">
+    <value>Eigenes Modell</value>
+  </data>
+  <data name="Settings_ModelQuick" xml:space="preserve">
+    <value>Modell für Kurz-Aktionen</value>
+  </data>
+  <data name="Settings_ModelQuick_Hint" xml:space="preserve">
+    <value>Zusammenfassen, Übersetzen, Korrigieren und eigene Aktionen. Automatisch: Sonnet 5.5 mit Claude Code, Haiku 5.5 mit der API.</value>
+  </data>
+  <data name="Settings_NotInstalled" xml:space="preserve">
+    <value>Claude Code ist nicht installiert.</value>
+  </data>
+  <data name="Settings_NotLoggedIn" xml:space="preserve">
+    <value>Claude Code {0} – nicht angemeldet.</value>
+  </data>
+  <data name="Settings_OpenClaudeCode" xml:space="preserve">
+    <value>Claude Code öffnen</value>
+  </data>
+  <data name="Settings_Privacy" xml:space="preserve">
+    <value>Nichts wird gespeichert</value>
+  </data>
+  <data name="Settings_Privacy_Hint" xml:space="preserve">
+    <value>Chats leben nur im Antwortfenster. Kein Verlauf, kein Inhalt im Log, Claude Code speichert für diese Aufrufe keine Sitzungsdateien. Was Anthropic auf seinen Servern aufbewahrt, richtet sich nach deinen Konto- bzw. API-Bedingungen und den Datenschutz-Einstellungen deines Claude-Kontos.</value>
+  </data>
+  <data name="Settings_RememberKey" xml:space="preserve">
+    <value>Auf diesem PC merken</value>
+  </data>
+  <data name="Settings_RememberKey_Hint" xml:space="preserve">
+    <value>Aus: Der Schlüssel lebt nur im Arbeitsspeicher, bis die ue Bar endet – für Schul-PCs. An: verschlüsselt gespeichert (Windows DPAPI).</value>
+  </data>
+  <data name="Settings_TerminalFailed" xml:space="preserve">
+    <value>Das Terminal ließ sich nicht öffnen. Führe „claude auth login“ selbst aus.</value>
+  </data>
+  <data name="Settings_TerminalOpened" xml:space="preserve">
+    <value>Ein Terminal mit „claude auth login“ ist offen. Dort anmelden, dann „Erneut prüfen“.</value>
+  </data>
+  <data name="Settings_Way" xml:space="preserve">
+    <value>Weg zu Claude</value>
+  </data>
+  <data name="Settings_Way_Hint" xml:space="preserve">
+    <value>Claude Code nutzt dein Claude-Abo (das Plugin sieht nie ein Token). Ein API-Schlüssel ist die Alternative für PCs ohne Claude Code.</value>
+  </data>
+  <data name="Settings_WayApi" xml:space="preserve">
+    <value>Nur API-Schlüssel</value>
+  </data>
+  <data name="Settings_WayAuto" xml:space="preserve">
+    <value>Automatisch (Claude Code, sonst API-Schlüssel)</value>
+  </data>
+  <data name="Settings_WayClaudeCode" xml:space="preserve">
+    <value>Nur Claude Code</value>
+  </data>
+  <data name="Status_Api" xml:space="preserve">
+    <value>Bereit – API-Schlüssel</value>
+  </data>
+  <data name="Status_AskingApi" xml:space="preserve">
+    <value>{0} über die API …</value>
+  </data>
+  <data name="Status_AskingClaudeCode" xml:space="preserve">
+    <value>{0} über Claude Code …</value>
+  </data>
+  <data name="Status_Checking" xml:space="preserve">
+    <value>Prüfe Claude Code …</value>
+  </data>
+  <data name="Status_ClaudeCode" xml:space="preserve">
+    <value>Bereit – Claude Code</value>
+  </data>
+  <data name="Tile_Hint" xml:space="preserve">
+    <value>Neuer Chat</value>
+  </data>
+  <data name="Tile_Name" xml:space="preserve">
+    <value>Claude</value>
+  </data>
+  <data name="Tile_Open" xml:space="preserve">
+    <value>Neuer Chat mit Claude</value>
+  </data>
+</root>

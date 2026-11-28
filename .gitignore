@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+dist/
+# The SDK package comes from the ue-bar release (build/get-sdk.ps1), never committed
+packages/

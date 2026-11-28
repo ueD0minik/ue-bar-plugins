@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dominik Poschinger
+
+namespace UeBar.Plugins.Claude;
+
+/// <summary>One message of a conversation: from the user (text, maybe an image) or an earlier answer.</summary>
+internal sealed record ClaudeMessage(bool FromUser, string Text)
+{
+    public byte[]? ImagePng { get; init; }
+}
+
+/// <summary>What is sent: model, instructions and the conversation (memory only).</summary>
+internal sealed record ClaudeRequest(string Model, string System, IReadOnlyList<ClaudeMessage> Messages);
+
+/// <summary>Why a call did not work – each kind has its own, understandable message.</summary>
+internal enum ClaudeErrorKind
+{
+    NotInstalled,
+    NotLoggedIn,
+    Limit,
+    Network,
+    InvalidKey,
+    NoKey,
+    TooOld,
+    TooLarge,
+    Overloaded,
+    Other,
+}
+
+/// <summary>A call failed; <see cref="Exception.Message"/> is meant for the user (no content in it).</summary>
+internal sealed class ClaudeException(ClaudeErrorKind kind, string message) : Exception(message)
+{
+    public ClaudeErrorKind Kind { get; } = kind;
+}
+
+/// <summary>A way to Claude (<see cref="ClaudeWay"/>): sends a request and streams the answer as text pieces.</summary>
+internal interface IClaudeBackend
+{
+    ClaudeWay Way { get; }
+
+    Task RunAsync(ClaudeRequest request, Action<string> onText, CancellationToken cancellationToken);
+}

@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Dominik Poschinger
+# A release per plugin: a tag "<plugin>-v<version>" (e.g. claude-v1.0.0) builds, tests and packs that plugin and attaches
+# the ZIP (to add in ue Bar) and a ZIP "portable ue Bar + plugin" to a GitHub release.
+name: Release
+
+on:
+  push:
+    tags: ["*-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Plugin and version from the tag
+        id: tag
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $at = $tag.LastIndexOf("-v")
+          $plugin = $tag.Substring(0, $at)
+          $version = $tag.Substring($at + 2)
+          $manifest = Get-Content "$plugin/src/plugin.json" -Raw | ConvertFrom-Json
+          if ($manifest.version -ne $version) { throw "Tag $tag does not match version $($manifest.version) in $plugin/src/plugin.json" }
+          "plugin=$plugin" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "name=$($manifest.name.en)" >> $env:GITHUB_OUTPUT
+
+      - name: Get the SDK package and the portable exe
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./build/get-sdk.ps1 -Portable
+
+      - name: Test
+        run: dotnet test ue-bar-plugins.sln --configuration Release --filter "Category!=Manual"
+
+      - name: Pack
+        shell: pwsh
+        run: ./build/pack.ps1 -Plugin ${{ steps.tag.outputs.plugin }} -Portable
+
+      - name: Release notes from the plugin's changelog
+        shell: pwsh
+        run: |
+          $lines = Get-Content "${{ steps.tag.outputs.plugin }}/CHANGELOG.md"
+          $start = ($lines | Select-String -Pattern "^## ${{ steps.tag.outputs.version }}\b" | Select-Object -First 1).LineNumber
+          $notes = if ($start) { $rest = $lines[$start..($lines.Count - 1)]; $end = ($rest | Select-String -Pattern "^## " | Select-Object -First 1).LineNumber; if ($end) { $rest[0..($end - 2)] } else { $rest } } else { @("See CHANGELOG.md") }
+          $notes | Set-Content dist/notes.md -Encoding utf8
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ steps.tag.outputs.name }} ${{ steps.tag.outputs.version }}
+          body_path: dist/notes.md
+          files: |
+            dist/ueBar-plugin-*.zip
+            dist/ueBar-portable-*.zip
