@@ -297,4 +297,46 @@
   <data name="Tile_Open" xml:space="preserve">
     <value>Neuer Chat mit Claude</value>
   </data>
+  <data name="Action_ImageAnswer" xml:space="preserve">
+    <value>Frage im Bild beantworten</value>
+  </data>
+  <data name="Action_ImageAnswer_Hint" xml:space="preserve">
+    <value>Nur die Antworten, so kurz wie möglich</value>
+  </data>
+  <data name="Tab_Name" xml:space="preserve">
+    <value>Claude</value>
+  </data>
+  <data name="Tab_Description" xml:space="preserve">
+    <value>Chat mit Claude direkt in der Bar – Bilder, Schnell-Aktionen, nichts wird gespeichert</value>
+  </data>
+  <data name="Panel_Name" xml:space="preserve">
+    <value>Claude-Chat (groß)</value>
+  </data>
+  <data name="Panel_Placeholder" xml:space="preserve">
+    <value>Claude fragen … (Enter sendet, Strg+V für Bilder)</value>
+  </data>
+  <data name="Settings_BuiltIn" xml:space="preserve">
+    <value>Standard-Aktionen anpassen</value>
+  </data>
+  <data name="Settings_BuiltIn_Hint" xml:space="preserve">
+    <value>Gib einer Standard-Aktion einen anderen Namen oder eine andere Anweisung (leer = wie bisher). Mehrere Aktionen: je eine Zeile.</value>
+  </data>
+  <data name="Settings_BuiltInAdd" xml:space="preserve">
+    <value>Aktion anpassen</value>
+  </data>
+  <data name="Settings_BuiltInAction" xml:space="preserve">
+    <value>Aktion</value>
+  </data>
+  <data name="Settings_BuiltInName" xml:space="preserve">
+    <value>Neuer Name</value>
+  </data>
+  <data name="Settings_BuiltInName_Example" xml:space="preserve">
+    <value>z. B. Quiz-Antwort</value>
+  </data>
+  <data name="Settings_BuiltInInstruction" xml:space="preserve">
+    <value>Eigene Anweisung</value>
+  </data>
+  <data name="Settings_BuiltInInstruction_Example" xml:space="preserve">
+    <value>z. B. Antworte mit einem Wort.</value>
+  </data>
 </root>

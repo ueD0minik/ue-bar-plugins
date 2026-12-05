@@ -13,7 +13,7 @@ namespace UeBar.Plugins.Claude;
 /// (ue Bar never touches a Claude.ai token); way B: an Anthropic API key. Temporary: the conversation lives only in the
 /// answer window of ue Bar; nothing is stored, and the log has kind, duration and errors only.
 /// </summary>
-public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettingsActions, IContentActionProvider, IQuickCommandProvider, IModuleDiagnostics
+public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettingsActions, IContentActionProvider, IQuickCommandProvider, IModuleDiagnostics, ITabTemplateProvider
 {
     public const string ModuleId = "claude";
     public const string ClaudeIcon = "U+E8BD";
@@ -42,7 +42,7 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
         _api = api ?? new AnthropicApi();
         _startTerminal = startTerminal ?? StartTerminal;
         Locator = locator;
-        TileTypes = [new ChatTileType(this)];
+        TileTypes = [new ChatTileType(this), new ChatPanelTileType()];
     }
 
     internal ClaudeCodeLocator Locator { get; }
@@ -272,7 +272,7 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
 
     public IReadOnlyList<ContentActionInfo> ContentActions =>
     [
-        .. ClaudeActions.BuiltIn(),
+        .. ClaudeActions.BuiltIn(Options.BuiltInOverrides),
         .. Options.CustomActions.Select(c => new ContentActionInfo(c.Id, c.Name, c.Kinds) { Icon = "U+E945", Description = T["Action_Custom_Hint"] }),
     ];
 
@@ -298,7 +298,7 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
         response.SetOptions(choices, model);
         response.SetStatus(T.Format(way == ClaudeWay.Api ? "Status_AskingApi" : "Status_AskingClaudeCode", ClaudeModels.LabelOf(model, _apiModels)));
 
-        var claudeRequest = Prompts.Build(request, model, options.CustomActions);
+        var claudeRequest = Prompts.Build(request, model, options.CustomActions, options.BuiltInOverrides);
         var answer = new System.Text.StringBuilder();
         var clock = Stopwatch.StartNew();
         Interlocked.Increment(ref _calls);
@@ -352,6 +352,19 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
         }, cancellationToken).ConfigureAwait(false);
     }
 
+    // ------------------------------------------------------------------ tab (1.1.0)
+
+    /// <summary>Tab template "Claude": one big tile with the core's chat (the same as the chat window).</summary>
+    public IReadOnlyList<TabTemplate> TabTemplates =>
+    [
+        new("claude", T["Tab_Name"])
+        {
+            Icon = ClaudeIcon,
+            Description = T["Tab_Description"],
+            Tiles = [new TileConfig { Type = ChatPanelTileType.TypeId, Size = ChatPanelTileType.Default }],
+        },
+    ];
+
     // ------------------------------------------------------------------ quick command
 
     public IReadOnlyList<QuickCommandInfo> QuickCommands => [new("c", T["Quick_Description"], ClaudeIcon) { ArgumentOptional = true }];
@@ -394,6 +407,38 @@ internal sealed class ChatTileType(ClaudeModule module) : ITileType
         var tile = new TileModel { Title = DisplayName, Icon = Icon, StateText = config.Size == TileSize.Wide ? T["Tile_Hint"] : null };
         tile.Elements.Add(new TapAction { Id = "chat", Label = T["Tile_Open"] });
         tile.Handler = new DelegateInteractionHandler(async (_, _, ct) => await module.OpenChatAsync(null, ct).ConfigureAwait(false));
+        return tile;
+    }
+}
+
+/// <summary>
+/// Tile "Claude chat" (1.1.0, tab template "Claude"): the core's chat inside the tile (<see cref="ChatElement"/>) –
+/// history, input field, images and quick actions. The conversation lives in ue Bar's memory while it runs, is
+/// forgotten after the idle time and never stored.
+/// </summary>
+internal sealed class ChatPanelTileType : ITileType
+{
+    public const string TypeId = "claude.chatpanel";
+
+    /// <summary>As wide as the grid (too wide tiles are cut to it) and four rows high.</summary>
+    public static readonly TileSize Default = new(6, 4);
+
+    public string Id => TypeId;
+
+    public string DisplayName => T["Panel_Name"];
+
+    public string Icon => ClaudeModule.ClaudeIcon;
+
+    public IReadOnlyList<TileSize> AllowedSizes => [new TileSize(6, 3), Default, new TileSize(6, 5), new TileSize(6, 6)];
+
+    public TileSize DefaultSize => Default;
+
+    public IReadOnlyList<TileSlot> Slots => [];
+
+    public TileModel CreateTile(TileConfig config)
+    {
+        var tile = new TileModel { Title = "Claude", Icon = Icon };
+        tile.Elements.Add(new ChatElement { Id = "chat", ActionId = ClaudeActions.Chat, Placeholder = T["Panel_Placeholder"] });
         return tile;
     }
 }

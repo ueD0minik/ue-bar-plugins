@@ -78,7 +78,7 @@ public sealed class ClaudeCodeTests
     {
         using var fake = new FakeClaudeCode();
         var png = new byte[] { 137, 80, 78, 71, 1, 2, 3 };
-        await fake.Backend(() => null).RunAsync(new ClaudeRequest(ClaudeModels.Opus, Prompts.System, [new ClaudeMessage(true, "Was steht da?") { ImagePng = png }]), _ => { }, default);
+        await fake.Backend(() => null).RunAsync(new ClaudeRequest(ClaudeModels.Opus, Prompts.System, [new ClaudeMessage(true, "Was steht da?") { Images = [png] }]), _ => { }, default);
 
         var line = JsonNode.Parse(fake.Input.Trim())!;
         var blocks = line["message"]!["content"]!.AsArray();
@@ -133,7 +133,7 @@ public sealed class ApiTests
         var server = new FakeAnthropic();
         var api = new AnthropicApi(server) { Key = "sk-ant-test" };
         var pieces = new List<string>();
-        await api.RunAsync(new ClaudeRequest(ClaudeModels.Haiku, "sys", [new ClaudeMessage(true, "Erste"), new ClaudeMessage(false, "Antwort"), new ClaudeMessage(true, "Zweite") { ImagePng = [1, 2] }]), pieces.Add, default);
+        await api.RunAsync(new ClaudeRequest(ClaudeModels.Haiku, "sys", [new ClaudeMessage(true, "Erste"), new ClaudeMessage(false, "Antwort"), new ClaudeMessage(true, "Zweite") { Images = [[1, 2]] }]), pieces.Add, default);
 
         Assert.Equal(["Hallo ", "API"], pieces);
         var (request, body) = Assert.Single(server.Requests);
@@ -215,7 +215,7 @@ public sealed class ModuleTests
     {
         var json = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plugin.json")))!;
         Assert.Equal(ClaudeModule.ModuleId, json["id"]!.GetValue<string>());
-        Assert.Equal("1.8", json["sdkVersion"]!.GetValue<string>());
+        Assert.Equal("1.9", json["sdkVersion"]!.GetValue<string>()); // 1.1.0: chat, several images, tab template
         Assert.Equal("UeBar.Plugins.Claude.dll", json["entryAssembly"]!.GetValue<string>());
     }
 
@@ -225,8 +225,9 @@ public sealed class ModuleTests
         var (module, _, fake, _) = await StartAsync(more: new() { ["customActions"] = """[{"id":"1","name":"Stichpunkte","instruction":"Mach drei Stichpunkte","kind":"text"}]""" });
         using var _fake = fake;
         var actions = module.ContentActions;
-        Assert.Equal(["ask", "summarize", "explain", "translate", "correct", "imagetext", "chat", "custom:1"], actions.Select(a => a.Id));
+        Assert.Equal(["imageanswer", "ask", "summarize", "explain", "translate", "correct", "imagetext", "chat", "custom:1"], actions.Select(a => a.Id));
         Assert.Equal(ContentKinds.None, actions.Single(a => a.Id == "chat").Kinds); // never offered at other places
+        Assert.True(actions.Single(a => a.Id == "chat").IsChat); // 1.1.0: Win+Alt+C and the tab open it
         Assert.True(actions.Single(a => a.Id == "correct").ReplacesContent);
         Assert.True(actions.Single(a => a.Id == "ask").AsksQuestion);
         Assert.Contains(actions, a => a.Id == "imagetext" && a.Kinds == ContentKinds.Image);
@@ -386,5 +387,131 @@ public sealed class ModuleTests
         await module.RunSettingsActionAsync("openClaudeCode", default);
         Assert.Equal((fake.Exe, "auth login"), (started[0].Item1, string.Join(' ', started[0].Item2)));
         Assert.Contains("9.9.9", await module.RunSettingsActionAsync("checkClaudeCode", default), StringComparison.Ordinal);
+    }
+}
+
+/// <summary>1.1.0 (P3-3): "Answer the question in the image", adjusted built-in actions, the chat with several images and quick actions, the tab.</summary>
+public sealed class ChatTests
+{
+    private static readonly byte[] Png1 = [137, 80, 78, 71, 1];
+    private static readonly byte[] Png2 = [137, 80, 78, 71, 2];
+
+    private static async Task<(ClaudeModule Module, FakeClaudeCode Fake, FakeAnthropic Server)> StartAsync(bool api = false, Dictionary<string, string>? more = null)
+    {
+        var fake = new FakeClaudeCode(installed: !api, loggedIn: true);
+        var server = new FakeAnthropic();
+        var locator = new ClaudeCodeLocator { Override = fake.Exe };
+        ClaudeModule? module = null;
+        var backend = new ClaudeCodeBackend(locator, () => module!.ClaudeCodeState) { ExtraEnvironment = fake.Environment, TempRoot = fake.Temp };
+        module = new ClaudeModule(locator, new AnthropicApi(server), backend, (_, _) => true);
+        var values = new Dictionary<string, string> { ["way"] = api ? "api" : "auto" };
+        if (api)
+        {
+            values["apiKey"] = "sk-ant-test";
+        }
+
+        foreach (var (key, value) in more ?? [])
+        {
+            values[key] = value;
+        }
+
+        await module.ApplySettingsAsync(new ModuleSettingValues(values), default);
+        var context = new FakeContext();
+        await module.StartAsync(context, default);
+        await context.IdleAsync();
+        return (module, fake, server);
+    }
+
+    [Fact]
+    public async Task Answer_the_question_in_the_image_is_first_for_images_short_and_with_its_instruction()
+    {
+        var (module, fake, _) = await StartAsync();
+        using var _fake = fake;
+        var first = module.ContentActions.First(a => (a.Kinds & ContentKinds.Image) != 0);
+        Assert.Equal(("imageanswer", "Frage im Bild beantworten", ContentKinds.Image), (first.Id, first.Label, first.Kinds));
+        Assert.True(ClaudeActions.IsQuick("imageanswer")); // the model for short actions
+
+        await module.RunContentActionAsync(new ContentActionRequest("imageanswer", ContentItem.FromImage(Png1)), new FakeResponse(), default);
+        Assert.Contains($"--model {ClaudeModels.Sonnet}", fake.Arguments.Replace("\"", "", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("Output only the answers", fake.Input, StringComparison.Ordinal);
+        Assert.Contains("\"type\":\"image\"", fake.Input, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Built_in_actions_can_be_renamed_and_get_another_instruction()
+    {
+        var (module, fake, server) = await StartAsync(api: true, more: new()
+        {
+            ["builtinActions"] = """[{"action":"imageanswer","name":"Quiz","instruction":"Antworte mit einem Wort."},{"action":"summarize","name":"Kurz"},{"action":"chat","name":"nicht erlaubt"}]""",
+        });
+        using var _fake = fake;
+        var actions = module.ContentActions;
+        Assert.Equal("Quiz", actions.Single(a => a.Id == "imageanswer").Label);
+        Assert.Equal("Kurz", actions.Single(a => a.Id == "summarize").Label);
+        Assert.NotEqual("nicht erlaubt", actions.Single(a => a.Id == "chat").Label); // the chat is not adjustable
+        Assert.Contains(module.SettingFields, f => f.Key == "builtinActions");
+
+        await module.RunContentActionAsync(new ContentActionRequest("imageanswer", ContentItem.FromImage(Png1)), new FakeResponse(), default);
+        var text = JsonNode.Parse(server.Requests.Last().Body)!["messages"]![0]!["content"]![1]!["text"]!.GetValue<string>();
+        Assert.StartsWith("Antworte mit einem Wort.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Output only the answers", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Every_turn_brings_its_action_attachments_and_images_to_the_api()
+    {
+        var (module, fake, server) = await StartAsync(api: true);
+        using var _fake = fake;
+        var request = new ContentActionRequest("summarize", ContentItem.Empty)
+        {
+            History =
+            [
+                new ContentTurn("Hallo", "Hi") { ActionId = "chat" },
+                new ContentTurn(null, "Zwei Bilder: Folie") { ActionId = "imageanswer", Attachments = ContentItem.FromImages([Png1, Png2]) },
+            ],
+            Attachments = ContentItem.FromText("Ein langer Absatz"),
+        };
+        await module.RunContentActionAsync(request, new FakeResponse(), default);
+
+        var messages = JsonNode.Parse(server.Requests.Last().Body)!["messages"]!.AsArray();
+        Assert.Equal(5, messages.Count);
+        Assert.Equal("Hallo", messages[0]!["content"]![0]!["text"]!.GetValue<string>()); // the chat: no instruction
+        var images = messages[2]!["content"]!.AsArray();
+        Assert.Equal(["image", "image", "text"], images.Select(c => c!["type"]!.GetValue<string>()));
+        Assert.Contains("The 2 images above", images[2]!["text"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Contains("Output only the answers", images[2]!["text"]!.GetValue<string>(), StringComparison.Ordinal);
+        var last = messages[4]!["content"]![0]!["text"]!.GetValue<string>();
+        Assert.StartsWith("Summarize the following content", last, StringComparison.Ordinal);
+        Assert.Contains("Ein langer Absatz", last, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Claude_code_gets_every_image_of_the_conversation_with_the_one_message()
+    {
+        var request = new ClaudeRequest(ClaudeModels.Opus, Prompts.System,
+        [
+            new ClaudeMessage(true, "Erste") { Images = [Png1] },
+            new ClaudeMessage(false, "Antwort"),
+            new ClaudeMessage(true, "Zweite") { Images = [Png2, Png1] },
+        ]);
+        var input = JsonNode.Parse(ClaudeCodeBackend.Input(request))!["message"]!["content"]!.AsArray();
+        Assert.Equal(["image", "image", "image", "text"], input.Select(c => c!["type"]!.GetValue<string>()));
+        Assert.Contains("[User] Erste (1 image(s) of the ones above)", input[3]!["text"]!.GetValue<string>(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_tab_template_is_one_big_tile_with_the_cores_chat()
+    {
+        var (module, fake, _) = await StartAsync();
+        using var _fake = fake;
+        var template = Assert.Single(module.TabTemplates);
+        Assert.Equal(("claude", "Claude", ClaudeModule.ClaudeIcon), (template.Id, template.Name, template.Icon));
+        var config = Assert.Single(template.Tiles);
+        Assert.Equal(("claude.chatpanel", new TileSize(6, 4)), (config.Type, config.Size));
+
+        var type = module.TileTypes.Single(t => t.Id == config.Type);
+        Assert.Contains(config.Size, type.AllowedSizes);
+        var chat = Assert.Single(type.CreateTile(config).Elements.OfType<ChatElement>());
+        Assert.Equal("chat", chat.ActionId);
     }
 }

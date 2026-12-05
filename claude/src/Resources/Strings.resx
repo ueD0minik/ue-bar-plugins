@@ -297,4 +297,46 @@
   <data name="Tile_Open" xml:space="preserve">
     <value>New chat with Claude</value>
   </data>
+  <data name="Action_ImageAnswer" xml:space="preserve">
+    <value>Answer the question in the image</value>
+  </data>
+  <data name="Action_ImageAnswer_Hint" xml:space="preserve">
+    <value>Only the answers, as short as possible</value>
+  </data>
+  <data name="Tab_Name" xml:space="preserve">
+    <value>Claude</value>
+  </data>
+  <data name="Tab_Description" xml:space="preserve">
+    <value>Chat with Claude right in the bar – images, quick actions, nothing is stored</value>
+  </data>
+  <data name="Panel_Name" xml:space="preserve">
+    <value>Claude chat (big)</value>
+  </data>
+  <data name="Panel_Placeholder" xml:space="preserve">
+    <value>Ask Claude … (Enter sends, Ctrl+V for images)</value>
+  </data>
+  <data name="Settings_BuiltIn" xml:space="preserve">
+    <value>Adjust built-in actions</value>
+  </data>
+  <data name="Settings_BuiltIn_Hint" xml:space="preserve">
+    <value>Give a built-in action another name or another instruction (empty = as it is). Several actions: one row each.</value>
+  </data>
+  <data name="Settings_BuiltInAdd" xml:space="preserve">
+    <value>Adjust an action</value>
+  </data>
+  <data name="Settings_BuiltInAction" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Settings_BuiltInName" xml:space="preserve">
+    <value>New name</value>
+  </data>
+  <data name="Settings_BuiltInName_Example" xml:space="preserve">
+    <value>e.g. Quiz answer</value>
+  </data>
+  <data name="Settings_BuiltInInstruction" xml:space="preserve">
+    <value>Own instruction</value>
+  </data>
+  <data name="Settings_BuiltInInstruction_Example" xml:space="preserve">
+    <value>e.g. Answer in one word.</value>
+  </data>
 </root>

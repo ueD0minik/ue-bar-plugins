@@ -136,7 +136,7 @@ internal sealed class AnthropicApi(HttpMessageHandler? handler = null, Uri? base
             if (message.FromUser)
             {
                 var content = new JsonArray();
-                if (message.ImagePng is { Length: > 0 } png)
+                foreach (var png in message.Images.Where(i => i is { Length: > 0 }))
                 {
                     content.Add(new JsonObject
                     {

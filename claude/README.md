@@ -1,10 +1,10 @@
 # Claude plugin for ue Bar
 
 Claude in [ue Bar](https://github.com/ueD0minik/ue-bar): ask about a screenshot, summarize a clipboard entry, correct
-the text you just marked in Word – and paste the answer straight back. Chat with the tile or `c <question>` in the
-quick search. Nothing is stored.
+the text you just marked in Word – and paste the answer straight back. Chat with `Win + Alt + C`, in its own tab in the
+bar, with the tile or `c <question>` in the quick search – with images. Nothing is stored.
 
-[Deutsch](README.de.md) · needs **ue Bar 1.7.0** or newer
+[Deutsch](README.de.md) · needs **ue Bar 1.10.0** or newer (plugin 1.1.0; for ue Bar 1.7–1.9 use plugin 1.0.2)
 
 ![The answer window: a question about marked text and a follow-up](images/answer-window.jpg)
 
@@ -15,15 +15,20 @@ quick search. Nothing is stored.
 | After a screenshot (`Win + Alt + S`) | **Actions …** (`Ctrl + K`) on the bar → e.g. *Ask Claude …* |
 | Clipboard history (`Win + V`) | select an entry, `Ctrl + K` → e.g. *Summarize* |
 | A pin | right-click → **Actions** |
-| Marked text in any window | `Win + Alt + C` → e.g. *Correct* → **Paste** |
-| Chat | the tile "Claude", or `c <question>` in the quick search |
+| Chat | `Win + Alt + C` – marked text comes along; type, or click a quick action (e.g. *Correct* → **Paste**) |
+| Chat in the bar | edit mode → **New tab** → **Claude** |
+| Chat, other ways | the tile "Claude", or `c <question>` in the quick search |
 
-Actions: **Ask Claude …** (content plus your own question) · **Summarize** · **Explain** · **Translate** (DE ↔ EN,
+Actions: **Answer the question in the image** (first for images: only the answers, as short as possible) · **Ask
+Claude …** (content plus your own question) · **Summarize** · **Explain** · **Translate** (DE ↔ EN,
 recognized automatically) · **Correct** (spelling and grammar, ready to paste) · **Text from image + question** · and
-your own short actions (name + instruction) from the settings.
+your own short actions (name + instruction) from the settings. **Adjust built-in actions** gives any built-in action
+another name or instruction.
 
-The answer appears in a window of ue Bar: Markdown, **Copy** (`Ctrl + Shift + C`), **Pin**, **Paste** into the window
-the content came from, a field for follow-ups, a switcher for the model of this one question, **New chat**. Answers come
+The answer appears in the chat window of ue Bar: Markdown, images (`Ctrl + V`, drag and drop, or the paper clip – file
+or screen area; several per message), quick actions for what you attached, and for every answer **Copy**
+(`Ctrl + Shift + C`), **Pin**, **Paste** into the window the content came from, a field for follow-ups (`Enter` sends,
+`Shift + Enter` is a new line), a switcher for the model of this one question, **New chat**. Answers come
 in the language of your question (German if unclear).
 
 ## Two ways to Claude
@@ -61,7 +66,8 @@ offers; "Own model" takes any model name.
 
 ## Nothing is stored
 
-- The conversation lives only in the answer window. It is gone when you close the window, on **New chat**, and after a
+- The conversation lives only in the chat window or the chat tab (images too – memory only). It is gone when you close
+  the window, on **New chat**, and after a
   time without use (default 15 minutes, settable).
 - No history. The log names action, way, model, duration and errors – never content, never the key.
 - Claude Code writes **no session files** for these calls (`--no-session-persistence`); should one still appear for the

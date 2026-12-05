@@ -174,12 +174,19 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
         }
     }
 
+    /// <summary>Images in one message to Claude Code (the API allows more; a chat rarely has that many).</summary>
+    internal const int MaxImages = 20;
+
     /// <summary>The whole conversation as one message: Claude Code takes no earlier answers as input, so they travel as text.</summary>
     internal static string Input(ClaudeRequest request)
     {
         var content = new JsonArray();
         var last = request.Messages.LastOrDefault(m => m.FromUser);
-        if (last?.ImagePng is { Length: > 0 } png)
+
+        // Claude Code has no earlier messages: every image of the conversation goes with this one (1.1.0: several,
+        // oldest first, at most MaxImages – the newest are kept), the earlier text says where they belonged.
+        var images = request.Messages.Where(m => m.FromUser).SelectMany(m => m.Images).Where(i => i is { Length: > 0 }).ToList();
+        foreach (var png in images.Skip(Math.Max(0, images.Count - MaxImages)))
         {
             content.Add(new JsonObject
             {
@@ -195,7 +202,8 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
             text.AppendLine("<conversation_so_far>");
             foreach (var message in earlier)
             {
-                text.Append(message.FromUser ? "[User] " : "[Assistant] ").AppendLine(message.Text);
+                var attached = message.Images.Count > 0 ? $" ({message.Images.Count} image(s) of the ones above)" : "";
+                text.Append(message.FromUser ? "[User] " : "[Assistant] ").Append(message.Text).AppendLine(attached);
             }
 
             text.AppendLine("</conversation_so_far>").AppendLine();

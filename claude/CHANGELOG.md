@@ -1,5 +1,19 @@
 # Changelog – Claude plugin
 
+## 1.1.0
+
+Needs ue Bar 1.10.0 or newer (plugin interface 1.9).
+
+- **A real chat:** `Win + Alt + C` opens the Claude chat (marked text comes along as an attachment), several images per
+  message (pasted, dragged in, from a file or a screen area), quick actions as buttons, Copy/Pin/Paste for every answer.
+  Every turn brings its own action and images – with the API the images stay in their messages, Claude Code gets every
+  image of the conversation with its one message (at most 20, the newest).
+- **New action "Answer the question in the image"** – first for images, only the answers, as short as possible
+  (numbered when there are several), with the model for short actions.
+- **Adjust built-in actions** (settings): another name or another instruction for any built-in action.
+- **Tab "Claude":** in edit mode "New tab → Claude" – one big tile with the chat right in the bar (tile type
+  `claude.chatpanel`). Temporary like the window: forgotten after the idle time, never stored.
+
 ## 1.0.2
 
 - The ZIP now contains one folder `claude\` (unzipped into `plugins\` it gives `plugins\claude\`; with ue Bar 1.9.0 or

@@ -27,6 +27,9 @@ internal enum WayChoice
 /// <summary>An own short action from the settings: name and instruction.</summary>
 internal sealed record CustomAction(string Id, string Name, string Instruction, ContentKinds Kinds);
 
+/// <summary>1.1.0: a built-in action renamed or with another instruction (settings "Adjust built-in actions"); null = as it is.</summary>
+internal sealed record BuiltInOverride(string? Name, string? Instruction);
+
 /// <summary>The plugin's settings (read on every change – ILiveModuleSettings).</summary>
 internal sealed record ClaudeOptions(
     WayChoice Way,
@@ -38,6 +41,9 @@ internal sealed record ClaudeOptions(
     TimeSpan IdleTimeout,
     IReadOnlyList<CustomAction> CustomActions)
 {
+    /// <summary>1.1.0: built-in actions with another name or instruction, by action ID.</summary>
+    public IReadOnlyDictionary<string, BuiltInOverride> BuiltInOverrides { get; init; } = new Dictionary<string, BuiltInOverride>();
+
     public const string WayKey = "way";
     public const string ChatModelKey = "modelChat";
     public const string QuickModelKey = "modelQuick";
@@ -46,6 +52,7 @@ internal sealed record ClaudeOptions(
     public const string ApiKeyKey = "apiKey";
     public const string IdleKey = "idleMinutes";
     public const string ActionsKey = "customActions";
+    public const string BuiltInKey = "builtinActions";
     public const string Automatic = "auto";
     public const string Custom = "custom";
 
@@ -79,6 +86,18 @@ internal sealed record ClaudeOptions(
             actions.Add(new CustomAction("custom:" + (entry.GetValueOrDefault("id") ?? name), name, instruction, kinds));
         }
 
+        var overrides = new Dictionary<string, BuiltInOverride>(StringComparer.Ordinal);
+        foreach (var entry in values.GetList(BuiltInKey))
+        {
+            var action = entry.GetValueOrDefault("action")?.Trim();
+            var name = entry.GetValueOrDefault("name")?.Trim();
+            var instruction = entry.GetValueOrDefault("instruction")?.Trim();
+            if (action is not null && ClaudeActions.Adjustable.Contains(action) && (!string.IsNullOrEmpty(name) || !string.IsNullOrEmpty(instruction)))
+            {
+                overrides[action] = new BuiltInOverride(string.IsNullOrEmpty(name) ? null : name, string.IsNullOrEmpty(instruction) ? null : instruction);
+            }
+        }
+
         return new ClaudeOptions(
             way,
             values.GetString(ChatModelKey) is { Length: > 0 } chat ? chat : Automatic,
@@ -87,7 +106,10 @@ internal sealed record ClaudeOptions(
             values.GetBool(RememberKeyKey),
             values.GetString(ApiKeyKey)?.Trim() is { Length: > 0 } key ? key : null,
             TimeSpan.FromMinutes(minutes),
-            actions);
+            actions)
+        {
+            BuiltInOverrides = overrides,
+        };
     }
 
     /// <summary>The model for chat and questions (<paramref name="quick"/> = short actions) on this way.</summary>
@@ -156,6 +178,19 @@ internal sealed record ClaudeOptions(
                         new("image", T["Settings_KindImage"]),
                         new("both", T["Settings_KindBoth"]),
                     ]),
+                ],
+            },
+            new(BuiltInKey, T["Settings_BuiltIn"], SettingFieldKind.List, Description: T["Settings_BuiltIn_Hint"])
+            {
+                AddText = T["Settings_BuiltInAdd"],
+                ItemFields =
+                [
+                    new("action", T["Settings_BuiltInAction"], SettingFieldKind.Choice, ClaudeActions.ImageAnswer, Choices:
+                    [
+                        .. ClaudeActions.BuiltIn().Where(a => ClaudeActions.Adjustable.Contains(a.Id)).Select(a => new SettingChoice(a.Id, a.Label)),
+                    ]),
+                    new("name", T["Settings_BuiltInName"], SettingFieldKind.Text) { Placeholder = T["Settings_BuiltInName_Example"] },
+                    new("instruction", T["Settings_BuiltInInstruction"], SettingFieldKind.Text) { Placeholder = T["Settings_BuiltInInstruction_Example"] },
                 ],
             },
             new("privacyInfo", T["Settings_Privacy"], SettingFieldKind.Info, Description: T["Settings_Privacy_Hint"]),

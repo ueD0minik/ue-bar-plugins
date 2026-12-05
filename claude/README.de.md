@@ -1,10 +1,10 @@
 # Claude-Plugin für die ue Bar
 
 Claude in der [ue Bar](https://github.com/ueD0minik/ue-bar): zu einem Screenshot fragen, einen Eintrag der Zwischenablage
-zusammenfassen, den gerade in Word markierten Text korrigieren – und die Antwort direkt wieder einfügen. Chatten mit der
-Kachel oder `c <Frage>` in der Schnellsuche. Nichts wird gespeichert.
+zusammenfassen, den gerade in Word markierten Text korrigieren – und die Antwort direkt wieder einfügen. Chatten mit `Win + Alt + C`,
+im eigenen Tab in der Bar, mit der Kachel oder `c <Frage>` in der Schnellsuche – mit Bildern. Nichts wird gespeichert.
 
-[English](README.md) · braucht **ue Bar 1.7.0** oder neuer
+[English](README.md) · braucht **ue Bar 1.10.0** oder neuer (Plugin 1.1.0; für ue Bar 1.7–1.9 Plugin 1.0.2)
 
 ![Das Antwortfenster: eine Frage zu markiertem Text und eine Nachfrage](images/answer-window.jpg)
 
@@ -15,15 +15,20 @@ Kachel oder `c <Frage>` in der Schnellsuche. Nichts wird gespeichert.
 | Nach einem Screenshot (`Win + Alt + S`) | **Aktionen …** (`Strg + K`) in der Leiste → z. B. *Claude fragen …* |
 | Zwischenablage-Verlauf (`Win + V`) | Eintrag wählen, `Strg + K` → z. B. *Zusammenfassen* |
 | Ein Pin | Rechtsklick → **Aktionen** |
-| Markierter Text in jedem Fenster | `Win + Alt + C` → z. B. *Korrigieren* → **Einfügen** |
-| Chat | die Kachel „Claude“ oder `c <Frage>` in der Schnellsuche |
+| Chat | `Win + Alt + C` – markierter Text kommt mit; tippen oder eine Schnell-Aktion klicken (z. B. *Korrigieren* → **Einfügen**) |
+| Chat in der Bar | Bearbeiten → **Neuer Tab** → **Claude** |
+| Chat, weitere Wege | die Kachel „Claude“ oder `c <Frage>` in der Schnellsuche |
 
-Aktionen: **Claude fragen …** (Inhalt plus eigene Frage) · **Zusammenfassen** · **Erklären** · **Übersetzen** (DE ↔ EN,
+Aktionen: **Frage im Bild beantworten** (bei Bildern ganz oben: nur die Antworten, so kurz wie möglich) · **Claude
+fragen …** (Inhalt plus eigene Frage) · **Zusammenfassen** · **Erklären** · **Übersetzen** (DE ↔ EN,
 automatisch erkannt) · **Korrigieren** (Rechtschreibung und Grammatik, direkt einfügbar) · **Text aus Bild + Frage** ·
-und eigene Kurz-Aktionen (Name + Anweisung) aus den Einstellungen.
+und eigene Kurz-Aktionen (Name + Anweisung) aus den Einstellungen. **Standard-Aktionen anpassen** gibt jeder
+Standard-Aktion einen anderen Namen oder eine andere Anweisung.
 
-Die Antwort erscheint in einem Fenster der ue Bar: Markdown, **Kopieren** (`Strg + Umschalt + C`), **Anpinnen**,
-**Einfügen** in das Fenster, aus dem der Inhalt kam, ein Feld zum Nachfragen, ein Umschalter für das Modell dieser einen
+Die Antwort erscheint im Chatfenster der ue Bar: Markdown, Bilder (`Strg + V`, hineinziehen oder die Büroklammer –
+Datei oder Bildschirmbereich; mehrere pro Nachricht), Schnell-Aktionen für das Angehängte und für jede Antwort
+**Kopieren** (`Strg + Umschalt + C`), **Anpinnen**, **Einfügen** in das Fenster, aus dem der Inhalt kam, ein Feld zum
+Nachfragen (`Enter` sendet, `Umschalt + Enter` macht eine neue Zeile), ein Umschalter für das Modell dieser einen
 Frage, **Neuer Chat**. Geantwortet wird in der Sprache der Frage (im Zweifel Deutsch).
 
 ## Zwei Wege zu Claude
@@ -62,7 +67,8 @@ API anbietet; „Eigenes Modell“ nimmt jeden Modellnamen.
 
 ## Nichts wird gespeichert
 
-- Das Gespräch lebt nur im Antwortfenster. Es ist weg, wenn du das Fenster schließt, bei **Neuer Chat** und nach einer
+- Das Gespräch lebt nur im Chatfenster bzw. im Chat-Tab (auch Bilder – nur im Arbeitsspeicher). Es ist weg, wenn du das
+  Fenster schließt, bei **Neuer Chat** und nach einer
   Zeit ohne Nutzung (Standard 15 Minuten, einstellbar).
 - Kein Verlauf. Das Log nennt Aktion, Weg, Modell, Dauer und Fehler – nie Inhalte, nie den Schlüssel.
 - Claude Code schreibt für diese Aufrufe **keine Sitzungsdateien** (`--no-session-persistence`); sollte für den

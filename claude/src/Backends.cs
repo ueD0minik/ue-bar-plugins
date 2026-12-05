@@ -3,10 +3,11 @@
 
 namespace UeBar.Plugins.Claude;
 
-/// <summary>One message of a conversation: from the user (text, maybe an image) or an earlier answer.</summary>
+/// <summary>One message of a conversation: from the user (text, maybe images) or an earlier answer.</summary>
 internal sealed record ClaudeMessage(bool FromUser, string Text)
 {
-    public byte[]? ImagePng { get; init; }
+    /// <summary>Images of this message as PNG (1.1.0: several).</summary>
+    public IReadOnlyList<byte[]> Images { get; init; } = [];
 }
 
 /// <summary>What is sent: model, instructions and the conversation (memory only).</summary>
