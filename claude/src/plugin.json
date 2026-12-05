@@ -8,7 +8,7 @@
     "en": "Claude in the bar: chat, \"c <question>\" and actions for screenshots, the clipboard, pins and marked text – with your Claude subscription through Claude Code, or an API key. Nothing is stored.",
     "de": "Claude in der Bar: Chat, „c <Frage>“ und Aktionen für Screenshots, Zwischenablage, Pins und markierten Text – mit deinem Claude-Abo über Claude Code oder einem API-Schlüssel. Nichts wird gespeichert."
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Dominik Poschinger",
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/ueD0minik/ue-bar-plugins/tree/main/claude",

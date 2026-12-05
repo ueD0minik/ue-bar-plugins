@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Dominik Poschinger
 # A release per plugin: a tag "<plugin>-v<version>" (e.g. claude-v1.0.0) builds, tests and packs that plugin and attaches
-# the ZIP (to add in ue Bar) and a ZIP "portable ue Bar + plugin" to a GitHub release.
+# the ZIP (to add in ue Bar) and a ZIP "newest portable ue Bar + plugin" to a GitHub release. The portable comes from the
+# newest ue-bar release; if its plugin interface does not fit the plugin, the workflow stops and nothing is published.
 name: Release
 
 on:
@@ -35,7 +36,7 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           "name=$($manifest.name.en)" >> $env:GITHUB_OUTPUT
 
-      - name: Get the SDK package and the portable exe
+      - name: Get the SDK package and the newest portable exe
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,4 +64,4 @@ jobs:
           body_path: dist/notes.md
           files: |
             dist/ueBar-plugin-*.zip
-            dist/ueBar-portable-*.zip
+            dist/ueBar-*-portable-*.zip

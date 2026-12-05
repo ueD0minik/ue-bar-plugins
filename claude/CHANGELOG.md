@@ -1,5 +1,10 @@
 # Changelog – Claude plugin
 
+## 1.0.1
+
+- Package with ue Bar 1.8.1: the ZIP "portable + Claude" now contains the newest portable ue Bar (1.8.1) and is named
+  after both versions (`ueBar-1.8.1-portable-claude-1.0.1.zip`). The plugin itself is unchanged.
+
 ## 1.0.0
 
 First version. Needs ue Bar 1.7.0 or newer (plugin interface 1.8).

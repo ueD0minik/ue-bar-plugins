@@ -18,9 +18,20 @@ Changelog und eigene Releases (Tags wie `claude-v1.0.0`).
 
 **Portabel, ohne Installation:** Die portable `ueBar-<version>-portable.exe` lädt zusätzlich Plugins aus einem Ordner
 `plugins\` neben sich. Die Plugin-ZIP nach `plugins\<name>\` neben die exe entpacken – oder gleich die fertige
-`ueBar-portable-<name>-<version>.zip` aus dem Release nehmen – und die exe starten. Geht vom USB-Stick oder aus dem
+`ueBar-<ue Bar version>-portable-<name>-<version>.zip` aus dem Release nehmen – und die exe starten. Geht vom USB-Stick oder aus dem
 Schul-OneDrive, ohne Admin-Rechte, auch schreibgeschützt. Die ue Bar fragt trotzdem einmal pro PC und Benutzer, ob das
 Plugin geladen werden darf.
+
+**Welche ZIP?** Jedes Release hat zwei:
+
+| Datei | Wofür |
+|---|---|
+| `ueBar-plugin-<name>-<version>.zip` | nur das Plugin – in eine installierte oder portable ue Bar hinzufügen (Einstellungen → Plugins → Plugin hinzufügen …) |
+| `ueBar-<ue-Bar-Version>-portable-<name>-<version>.zip` | die neueste portable ue Bar (`ueBar-portable.exe`) mit dem Plugin daneben in `plugins\<name>\` – entpacken und starten, z. B. in der Schule |
+
+Die portable in der zweiten ZIP ist das neueste ue-Bar-Release zum Zeitpunkt des Pakets (beide Versionen stehen im
+Namen); gepackt wird nur, wenn sie die Plugin-Schnittstelle bietet, die das Plugin braucht. Nach einem neuen
+ue-Bar-Release lässt sich das Paket ohne neue Plugin-Version neu bauen (Workflow „Rebuild package“).
 
 Jedes Plugin braucht die in seiner README genannte Version der ue Bar (Schnittstellen-Version in `plugin.json`).
 
