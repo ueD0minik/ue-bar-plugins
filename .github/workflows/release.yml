@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Dominik Poschinger
-# A release per plugin: a tag "<plugin>-v<version>" (e.g. claude-v1.0.0) builds, tests and packs that plugin and attaches
-# the ZIP (to add in ue Bar) and a ZIP "newest portable ue Bar + plugin" to a GitHub release. The portable comes from the
-# newest ue-bar release; if its plugin interface does not fit the plugin, the workflow stops and nothing is published.
+# A release per plugin: a tag "<plugin>-v<version>" (e.g. claude-v1.0.2) builds, tests and packs that plugin and attaches
+# the plugin ZIP (one folder named after the plugin ID) and SHA256SUMS to a GitHub release. Since P3-2 no "portable +
+# plugin" package any more: the portable ue Bar comes from the ue-bar release, the ZIP goes into its plugins\ folder.
 name: Release
 
 on:
@@ -36,18 +36,18 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           "name=$($manifest.name.en)" >> $env:GITHUB_OUTPUT
 
-      - name: Get the SDK package and the newest portable exe
+      - name: Get the SDK package
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./build/get-sdk.ps1 -Portable
+        run: ./build/get-sdk.ps1
 
       - name: Test
         run: dotnet test ue-bar-plugins.sln --configuration Release --filter "Category!=Manual"
 
       - name: Pack
         shell: pwsh
-        run: ./build/pack.ps1 -Plugin ${{ steps.tag.outputs.plugin }} -Portable
+        run: ./build/pack.ps1 -Plugin ${{ steps.tag.outputs.plugin }}
 
       - name: Release notes from the plugin's changelog
         shell: pwsh
@@ -64,4 +64,4 @@ jobs:
           body_path: dist/notes.md
           files: |
             dist/ueBar-plugin-*.zip
-            dist/ueBar-*-portable-*.zip
+            dist/SHA256SUMS

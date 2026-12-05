@@ -1,5 +1,11 @@
 # Changelog – Claude plugin
 
+## 1.0.2
+
+- The ZIP now contains one folder `claude\` (unzipped into `plugins\` it gives `plugins\claude\`; with ue Bar 1.9.0 or
+  newer the ZIP can also stay packed in `plugins\` next to the portable exe). No package with the portable exe any more –
+  it is in the ue Bar release. Each release has a `SHA256SUMS`. The plugin itself is unchanged.
+
 ## 1.0.1
 
 - Package with ue Bar 1.8.1: the ZIP "portable + Claude" now contains the newest portable ue Bar (1.8.1) and is named

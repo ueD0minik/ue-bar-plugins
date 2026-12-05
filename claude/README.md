@@ -73,10 +73,12 @@ offers; "Own model" takes any model name.
 
 - Use your **own** API key in its **own workspace** with a **spending limit** (console.anthropic.com), leave "Remember
   on this PC" off, and revoke the key when you no longer need it.
-- **Portable, without installing:** put `ueBar-<version>-portable.exe` and the unzipped plugin as `plugins\claude\` in
-  one folder – or unzip `ueBar-<ue Bar version>-portable-claude-<version>.zip` from the release – on a stick or in the school OneDrive and
-  start the exe. Nothing is installed, no admin rights, a write-protected stick works. ue Bar asks once per PC and user
-  whether to allow the plugin (a school profile that is deleted at logoff means it asks again).
+- **Portable, without installing:** next to `ueBar-<version>-portable.exe` (from the
+  [ue Bar release](https://github.com/ueD0minik/ue-bar/releases)) make a folder `plugins\` and put
+  `ueBar-plugin-claude-<version>.zip` into it **as it is** (plug and play, ue Bar 1.9.0 or newer) – or unzip it there,
+  which gives `plugins\claude\`. On a stick or in the school OneDrive, then start the exe. Nothing is installed, no admin
+  rights, a write-protected stick works. ue Bar asks once per PC and user whether to allow the plugin (a school profile
+  that is deleted at logoff means it asks again).
 
 ## Install
 

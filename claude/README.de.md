@@ -75,11 +75,12 @@ API anbietet; „Eigenes Modell“ nimmt jeden Modellnamen.
 
 - Einen **eigenen** API-Schlüssel in einem **eigenen Workspace** mit **Ausgabenlimit** anlegen (console.anthropic.com),
   „Auf diesem PC merken“ aus lassen und den Schlüssel widerrufen, wenn du ihn nicht mehr brauchst.
-- **Portabel, ohne Installation:** `ueBar-<version>-portable.exe` und das entpackte Plugin als `plugins\claude\` in einen
-  Ordner legen – oder `ueBar-<ue Bar version>-portable-claude-<version>.zip` aus dem Release entpacken – auf einem Stick oder im
-  Schul-OneDrive, dann die exe starten. Nichts wird installiert, keine Admin-Rechte, ein schreibgeschützter Stick geht.
-  Die ue Bar fragt einmal pro PC und Benutzer, ob das Plugin geladen werden darf (wird ein Schul-Profil beim Abmelden
-  gelöscht, fragt sie eben wieder).
+- **Portabel, ohne Installation:** neben `ueBar-<version>-portable.exe` (aus dem
+  [ue-Bar-Release](https://github.com/ueD0minik/ue-bar/releases)) einen Ordner `plugins\` anlegen und
+  `ueBar-plugin-claude-<version>.zip` **so wie sie ist** hineinlegen (Plug and Play, ab ue Bar 1.9.0) – oder dort
+  entpacken, das ergibt `plugins\claude\`. Auf einem Stick oder im Schul-OneDrive, dann die exe starten. Nichts wird
+  installiert, keine Admin-Rechte, ein schreibgeschützter Stick geht. Die ue Bar fragt einmal pro PC und Benutzer, ob das
+  Plugin geladen werden darf (wird ein Schul-Profil beim Abmelden gelöscht, fragt sie eben wieder).
 
 ## Installieren
 

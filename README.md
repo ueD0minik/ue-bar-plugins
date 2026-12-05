@@ -12,27 +12,32 @@ its own releases (tags like `claude-v1.0.0`).
 
 ## Install a plugin
 
-1. Download `ueBar-plugin-<name>-<version>.zip` from the [releases](https://github.com/ueD0minik/ue-bar-plugins/releases).
-2. In ue Bar: **Settings → Plugins → Add plugin …**, pick the ZIP. ue Bar shows who made it with a clear warning –
-   allow it, then **Restart now**.
+Each release has `ueBar-plugin-<name>-<version>.zip` (the plugin in one folder named after its ID) and `SHA256SUMS`.
 
-**Portable, without installing:** the portable `ueBar-<version>-portable.exe` also loads plugins from a folder
-`plugins\` next to it. Unzip the plugin ZIP to `plugins\<name>\` next to the exe – or take the ready
-`ueBar-<ue Bar version>-portable-<name>-<version>.zip` from the release – and start the exe. Works from a USB stick or a school share,
-without admin rights, also write-protected. ue Bar still asks once per PC and user whether to allow the plugin.
+**Portable ue Bar** (`ueBar-<version>-portable.exe` from the [ue Bar releases](https://github.com/ueD0minik/ue-bar/releases),
+e.g. on a USB stick or a school share) – make a folder `plugins\` next to the exe, then either:
 
-**Which ZIP?** Each release has two:
+1. **put the ZIP into `plugins\` as it is** (recommended, plug and play, ue Bar 1.9.0 or newer), or
+2. unzip the ZIP in `plugins\` – that gives the folder `plugins\<name>\`.
 
-| File | For |
-|---|---|
-| `ueBar-plugin-<name>-<version>.zip` | only the plugin – add it to an installed or portable ue Bar (Settings → Plugins → Add plugin …) |
-| `ueBar-<ue Bar version>-portable-<name>-<version>.zip` | the newest portable ue Bar (`ueBar-portable.exe`) with the plugin next to it in `plugins\<name>\` – unzip and start, e.g. at school |
+Start the exe. ue Bar asks once per PC and user whether to allow the plugin. Nothing is installed, no admin rights, a
+write-protected stick works: a ZIP is unpacked into `%LOCALAPPDATA%\ueBar\plugin-cache\` on the PC, used from there and
+cleaned up automatically when the ZIP is gone or replaced.
 
-The portable in the second ZIP is the newest ue Bar release at the time the package was built (both versions are in the
-name); it is only packed if it offers the plugin interface the plugin needs. After a new ue Bar release the package can
-be rebuilt without a new plugin version (workflow "Rebuild package").
+**Installed ue Bar:** **Settings → Plugins → Add plugin …**, pick the ZIP, allow it, **Restart now**. This also works
+with the portable ue Bar, but then the plugin is copied into the user profile of that PC (`%APPDATA%\ueBar\plugins`).
 
 Each plugin needs the ue Bar version named in its README (the plugin interface version in `plugin.json`).
+
+### Check the download
+
+`SHA256SUMS` lists the SHA-256 of every file of the release. In PowerShell:
+
+```powershell
+Get-FileHash .\ueBar-plugin-claude-1.0.2.zip -Algorithm SHA256
+```
+
+The hash must match the line for that file in `SHA256SUMS` (upper/lower case does not matter).
 
 ## Building
 
@@ -43,7 +48,7 @@ Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) o
 powershell -File build/get-sdk.ps1     # UeBar.Sdk package from the ue-bar release into packages/
 dotnet build
 dotnet test
-powershell -File build/pack.ps1 -Plugin claude     # dist/ueBar-plugin-claude-<version>.zip
+powershell -File build/pack.ps1 -Plugin claude     # dist/ueBar-plugin-claude-<version>.zip + dist/SHA256SUMS
 ```
 
 The SDK comes as a NuGet package from the [ue-bar releases](https://github.com/ueD0minik/ue-bar/releases) – it is never
