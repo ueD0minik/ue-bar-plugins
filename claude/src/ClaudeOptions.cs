@@ -24,12 +24,6 @@ internal enum WayChoice
     ApiOnly,
 }
 
-/// <summary>An own short action from the settings: name and instruction.</summary>
-internal sealed record CustomAction(string Id, string Name, string Instruction, ContentKinds Kinds);
-
-/// <summary>1.1.0: a built-in action renamed or with another instruction (settings "Adjust built-in actions"); null = as it is.</summary>
-internal sealed record BuiltInOverride(string? Name, string? Instruction);
-
 /// <summary>The plugin's settings (read on every change – ILiveModuleSettings).</summary>
 internal sealed record ClaudeOptions(
     WayChoice Way,
@@ -39,10 +33,10 @@ internal sealed record ClaudeOptions(
     bool RememberKey,
     string? ApiKey,
     TimeSpan IdleTimeout,
-    IReadOnlyList<CustomAction> CustomActions)
+    IReadOnlyList<ActionSetting> Actions)
 {
-    /// <summary>1.1.0: built-in actions with another name or instruction, by action ID.</summary>
-    public IReadOnlyDictionary<string, BuiltInOverride> BuiltInOverrides { get; init; } = new Dictionary<string, BuiltInOverride>();
+    /// <summary>1.2.0: the default value of the list "Actions" (built-in actions; while it was never saved also the old own actions).</summary>
+    public string ActionsDefault { get; init; } = "";
 
     public const string WayKey = "way";
     public const string ChatModelKey = "modelChat";
@@ -51,8 +45,7 @@ internal sealed record ClaudeOptions(
     public const string RememberKeyKey = "rememberKey";
     public const string ApiKeyKey = "apiKey";
     public const string IdleKey = "idleMinutes";
-    public const string ActionsKey = "customActions";
-    public const string BuiltInKey = "builtinActions";
+    public const string ActionsKey = ClaudeActionList.Key;
     public const string Automatic = "auto";
     public const string Custom = "custom";
 
@@ -67,37 +60,6 @@ internal sealed record ClaudeOptions(
             _ => WayChoice.Auto,
         };
         var minutes = Math.Clamp(values.GetNumber(IdleKey, 15), 1, 240);
-        var actions = new List<CustomAction>();
-        foreach (var entry in values.GetList(ActionsKey))
-        {
-            var name = entry.GetValueOrDefault("name")?.Trim();
-            var instruction = entry.GetValueOrDefault("instruction")?.Trim();
-            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(instruction))
-            {
-                continue;
-            }
-
-            var kinds = entry.GetValueOrDefault("kind") switch
-            {
-                "image" => ContentKinds.Image,
-                "both" => ContentKinds.Text | ContentKinds.Image,
-                _ => ContentKinds.Text,
-            };
-            actions.Add(new CustomAction("custom:" + (entry.GetValueOrDefault("id") ?? name), name, instruction, kinds));
-        }
-
-        var overrides = new Dictionary<string, BuiltInOverride>(StringComparer.Ordinal);
-        foreach (var entry in values.GetList(BuiltInKey))
-        {
-            var action = entry.GetValueOrDefault("action")?.Trim();
-            var name = entry.GetValueOrDefault("name")?.Trim();
-            var instruction = entry.GetValueOrDefault("instruction")?.Trim();
-            if (action is not null && ClaudeActions.Adjustable.Contains(action) && (!string.IsNullOrEmpty(name) || !string.IsNullOrEmpty(instruction)))
-            {
-                overrides[action] = new BuiltInOverride(string.IsNullOrEmpty(name) ? null : name, string.IsNullOrEmpty(instruction) ? null : instruction);
-            }
-        }
-
         return new ClaudeOptions(
             way,
             values.GetString(ChatModelKey) is { Length: > 0 } chat ? chat : Automatic,
@@ -106,9 +68,9 @@ internal sealed record ClaudeOptions(
             values.GetBool(RememberKeyKey),
             values.GetString(ApiKeyKey)?.Trim() is { Length: > 0 } key ? key : null,
             TimeSpan.FromMinutes(minutes),
-            actions)
+            ClaudeActionList.From(values))
         {
-            BuiltInOverrides = overrides,
+            ActionsDefault = ClaudeActionList.DefaultValue(values),
         };
     }
 
@@ -125,7 +87,7 @@ internal sealed record ClaudeOptions(
     }
 
     /// <summary>The fields of the settings page; <paramref name="apiModels"/> = what the API offers (with a key), <paramref name="status"/> = line about Claude Code.</summary>
-    public static IReadOnlyList<SettingField> Fields(IReadOnlyList<ClaudeModel> apiModels, string status, bool claudeCodeInstalled)
+    public static IReadOnlyList<SettingField> Fields(IReadOnlyList<ClaudeModel> apiModels, string status, bool claudeCodeInstalled, string? actionsDefault = null)
     {
         var models = new List<SettingChoice> { new(Automatic, T["Settings_ModelAuto"]) };
         foreach (var model in ClaudeModels.Known.Concat(apiModels).DistinctBy(m => m.Id, StringComparer.OrdinalIgnoreCase))
@@ -165,11 +127,14 @@ internal sealed record ClaudeOptions(
             new(CustomModelKey, T["Settings_CustomModel"], SettingFieldKind.Text, Description: T["Settings_CustomModel_Hint"]) { Placeholder = "claude-…" },
 
             new(IdleKey, T["Settings_Idle"], SettingFieldKind.Number, "15", T["Settings_Idle_Hint"], Min: 1, Max: 240),
-            new(ActionsKey, T["Settings_Actions"], SettingFieldKind.List, Description: T["Settings_Actions_Hint"])
+            // 1.2.0: every action in one list – on/off, name, instruction, order (drag), reset, own actions.
+            new(ActionsKey, T["Settings_Actions"], SettingFieldKind.List, actionsDefault, T["Settings_Actions_Hint"])
             {
                 AddText = T["Settings_ActionsAdd"],
                 ItemFields =
                 [
+                    new("builtin", "", SettingFieldKind.Info, "false", T["Settings_ActionBuiltIn_Hint"]) { ShowWhen = "builtin=true" },
+                    new("enabled", T["Settings_ActionEnabled"], SettingFieldKind.Toggle, "true", T["Settings_ActionEnabled_Hint"]),
                     new("name", T["Settings_ActionName"], SettingFieldKind.Text) { Placeholder = T["Settings_ActionName_Example"] },
                     new("instruction", T["Settings_ActionInstruction"], SettingFieldKind.Text) { Placeholder = T["Settings_ActionInstruction_Example"] },
                     new("kind", T["Settings_ActionKind"], SettingFieldKind.Choice, "text", Choices:
@@ -177,20 +142,10 @@ internal sealed record ClaudeOptions(
                         new("text", T["Settings_KindText"]),
                         new("image", T["Settings_KindImage"]),
                         new("both", T["Settings_KindBoth"]),
-                    ]),
-                ],
-            },
-            new(BuiltInKey, T["Settings_BuiltIn"], SettingFieldKind.List, Description: T["Settings_BuiltIn_Hint"])
-            {
-                AddText = T["Settings_BuiltInAdd"],
-                ItemFields =
-                [
-                    new("action", T["Settings_BuiltInAction"], SettingFieldKind.Choice, ClaudeActions.ImageAnswer, Choices:
-                    [
-                        .. ClaudeActions.BuiltIn().Where(a => ClaudeActions.Adjustable.Contains(a.Id)).Select(a => new SettingChoice(a.Id, a.Label)),
-                    ]),
-                    new("name", T["Settings_BuiltInName"], SettingFieldKind.Text) { Placeholder = T["Settings_BuiltInName_Example"] },
-                    new("instruction", T["Settings_BuiltInInstruction"], SettingFieldKind.Text) { Placeholder = T["Settings_BuiltInInstruction_Example"] },
+                    ])
+                    {
+                        ShowWhen = "builtin=false",
+                    },
                 ],
             },
             new("privacyInfo", T["Settings_Privacy"], SettingFieldKind.Info, Description: T["Settings_Privacy_Hint"]),

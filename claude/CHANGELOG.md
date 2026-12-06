@@ -1,5 +1,20 @@
 # Changelog – Claude plugin
 
+## 1.2.0
+
+Needs ue Bar 1.10.0 or newer (plugin interface 1.9); with 1.10.1 the small and the big tile share the chat with the tab
+and Ctrl+V takes pictures.
+
+- **Tile "Claude" in "Add tile"** (search "Claude"), in any tab: 4x1 – a field and "Open chat" (sending opens the answer
+  in the chat window), 4x3 – the chat itself, the same conversation as in the tab "Claude"; 1x1/2x1 – a tap opens the
+  chat. Enter on "Claude" in the quick search opens the chat. The tab template stays.
+- **New action "Answer the question"** for text – first for text, only the answers, as short as possible (numbered when
+  there are several), with the model for short actions. "Answer the question in the image" stays first for pictures.
+- **One list of actions** (settings → Actions): every action with name and instruction to edit right there, a switch to
+  show or hide it, the order by dragging – the same list in the same order everywhere (screenshot, Win+V, pins, the
+  chat) –, "Reset to default" for built-in actions and "Add own action". Own actions of before are taken over; the
+  separate list "Adjust built-in actions" of 1.1.0 is gone (its renames are taken over until the new list is saved).
+
 ## 1.1.0
 
 Needs ue Bar 1.10.0 or newer (plugin interface 1.9).

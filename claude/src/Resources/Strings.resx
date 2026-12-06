@@ -148,13 +148,13 @@
     <value>e.g. Bullet points</value>
   </data>
   <data name="Settings_Actions" xml:space="preserve">
-    <value>Own short actions</value>
+    <value>Actions</value>
   </data>
   <data name="Settings_ActionsAdd" xml:space="preserve">
-    <value>Add action</value>
+    <value>Add own action</value>
   </data>
   <data name="Settings_Actions_Hint" xml:space="preserve">
-    <value>Appear next to Summarize, Translate … with their name and run your instruction on the content.</value>
+    <value>Here you decide which quick actions appear and what Claude does with them. Open an action to change its name and instruction or to switch it off; drag the grip to change the order – the same order everywhere (screenshot, Win+V, pins, chat).</value>
   </data>
   <data name="Settings_ApiKey" xml:space="preserve">
     <value>API key</value>
@@ -315,28 +315,40 @@
   <data name="Panel_Placeholder" xml:space="preserve">
     <value>Ask Claude … (Enter sends, Ctrl+V for images)</value>
   </data>
-  <data name="Settings_BuiltIn" xml:space="preserve">
-    <value>Adjust built-in actions</value>
+  <data name="Action_TextAnswer" xml:space="preserve">
+    <value>Answer the question</value>
   </data>
-  <data name="Settings_BuiltIn_Hint" xml:space="preserve">
-    <value>Give a built-in action another name or another instruction (empty = as it is). Several actions: one row each.</value>
+  <data name="Action_TextAnswer_Hint" xml:space="preserve">
+    <value>Only the answers, as short as possible</value>
   </data>
-  <data name="Settings_BuiltInAdd" xml:space="preserve">
-    <value>Adjust an action</value>
+  <data name="Entity_Name" xml:space="preserve">
+    <value>Claude</value>
   </data>
-  <data name="Settings_BuiltInAction" xml:space="preserve">
-    <value>Action</value>
+  <data name="Entity_State" xml:space="preserve">
+    <value>Chat with Claude</value>
   </data>
-  <data name="Settings_BuiltInName" xml:space="preserve">
-    <value>New name</value>
+  <data name="Settings_ActionBuiltIn_Hint" xml:space="preserve">
+    <value>Built-in action: change name and instruction as you like – &quot;Reset to default&quot; brings them back.</value>
   </data>
-  <data name="Settings_BuiltInName_Example" xml:space="preserve">
-    <value>e.g. Quiz answer</value>
+  <data name="Settings_ActionEnabled" xml:space="preserve">
+    <value>Show</value>
   </data>
-  <data name="Settings_BuiltInInstruction" xml:space="preserve">
-    <value>Own instruction</value>
+  <data name="Settings_ActionEnabled_Hint" xml:space="preserve">
+    <value>Off: the action is not offered anywhere.</value>
   </data>
-  <data name="Settings_BuiltInInstruction_Example" xml:space="preserve">
-    <value>e.g. Answer in one word.</value>
+  <data name="Settings_ActionNew" xml:space="preserve">
+    <value>New action</value>
+  </data>
+  <data name="Settings_ActionOwn" xml:space="preserve">
+    <value>Own</value>
+  </data>
+  <data name="Settings_ActionStandard" xml:space="preserve">
+    <value>Built-in</value>
+  </data>
+  <data name="Settings_ActionOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="Settings_KindFiles" xml:space="preserve">
+    <value>Files</value>
   </data>
 </root>

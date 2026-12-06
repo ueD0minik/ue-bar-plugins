@@ -13,7 +13,7 @@ namespace UeBar.Plugins.Claude;
 /// (ue Bar never touches a Claude.ai token); way B: an Anthropic API key. Temporary: the conversation lives only in the
 /// answer window of ue Bar; nothing is stored, and the log has kind, duration and errors only.
 /// </summary>
-public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettingsActions, IContentActionProvider, IQuickCommandProvider, IModuleDiagnostics, ITabTemplateProvider
+public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettingsActions, IContentActionProvider, IQuickCommandProvider, IModuleDiagnostics, ITabTemplateProvider, IEntitySource, ISettingListPresenter
 {
     public const string ModuleId = "claude";
     public const string ClaudeIcon = "U+E8BD";
@@ -173,7 +173,7 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
     // ------------------------------------------------------------------ settings
 
     public IReadOnlyList<SettingField> SettingFields =>
-        ClaudeOptions.Fields(_apiModels, StatusLine(), _status is { Installed: true });
+        ClaudeOptions.Fields(_apiModels, StatusLine(), _status is { Installed: true }, Options.ActionsDefault);
 
     private string StatusLine() => _status switch
     {
@@ -270,11 +270,11 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
 
     // ------------------------------------------------------------------ content actions
 
-    public IReadOnlyList<ContentActionInfo> ContentActions =>
-    [
-        .. ClaudeActions.BuiltIn(Options.BuiltInOverrides),
-        .. Options.CustomActions.Select(c => new ContentActionInfo(c.Id, c.Name, c.Kinds) { Icon = "U+E945", Description = T["Action_Custom_Hint"] }),
-    ];
+    /// <summary>1.2.0: one list for all places (the user's order and choice), then the chat.</summary>
+    public IReadOnlyList<ContentActionInfo> ContentActions => ClaudeActionList.Infos(Options.Actions);
+
+    public IReadOnlyList<SettingListRow> GetListRows(string fieldKey, IReadOnlyList<IReadOnlyDictionary<string, string>> entries) =>
+        fieldKey == ClaudeOptions.ActionsKey ? ClaudeActionList.Rows(entries) : [];
 
     public TimeSpan ConversationIdleTimeout => Options.IdleTimeout;
 
@@ -298,7 +298,7 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
         response.SetOptions(choices, model);
         response.SetStatus(T.Format(way == ClaudeWay.Api ? "Status_AskingApi" : "Status_AskingClaudeCode", ClaudeModels.LabelOf(model, _apiModels)));
 
-        var claudeRequest = Prompts.Build(request, model, options.CustomActions, options.BuiltInOverrides);
+        var claudeRequest = Prompts.Build(request, model, options.Actions);
         var answer = new System.Text.StringBuilder();
         var clock = Stopwatch.StartNew();
         Interlocked.Increment(ref _calls);
@@ -365,6 +365,32 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
         },
     ];
 
+    // ------------------------------------------------------------------ search (1.2.0)
+
+    public const string ChatEntity = "chat";
+
+    private static readonly string[] SearchWords = ["claude", "chat", "ki", "ai", "assistent", "assistant", "fragen", "ask", "frage"];
+
+    /// <summary>"Claude" for "Add tile" and the quick search (Enter opens the chat).</summary>
+    public Task<IReadOnlyList<EntityInfo>> SearchAsync(string query, int maxResults, CancellationToken cancellationToken)
+    {
+        var text = query.Trim();
+        var hit = text.Length == 0 || SearchWords.Any(w => w.StartsWith(text, StringComparison.OrdinalIgnoreCase) || text.Contains(w, StringComparison.OrdinalIgnoreCase));
+        IReadOnlyList<EntityInfo> result = hit && maxResults > 0 ? [new EntityInfo(ChatEntity, T["Entity_Name"], ClaudeIcon, null, T["Entity_State"], DisplayName)] : [];
+        return Task.FromResult(result);
+    }
+
+    public async Task ExecuteDefaultActionAsync(string entityId, CancellationToken cancellationToken) =>
+        await OpenChatAsync(null, cancellationToken).ConfigureAwait(false);
+
+    public TileConfig? SuggestTile(EntityInfo entity) => new() { Type = ChatTileType.TypeId, Size = ChatTileType.Compact };
+
+    public event EventHandler<EntityInfo>? EntityChanged
+    {
+        add { }
+        remove { }
+    }
+
     // ------------------------------------------------------------------ quick command
 
     public IReadOnlyList<QuickCommandInfo> QuickCommands => [new("c", T["Quick_Description"], ClaudeIcon) { ArgumentOptional = true }];
@@ -385,10 +411,19 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
     ];
 }
 
-/// <summary>Tile "Claude": tap = a new chat in the answer window.</summary>
+/// <summary>
+/// Tile "Claude" (1.2.0: in "Add tile", in every tab): 1x1 and 2x1 – a tap opens the chat window; 4x1 – a field and
+/// "Open chat" (sending opens the answer in the chat window); 4x3 – the chat itself, the same one as in the tab "Claude".
+/// </summary>
 internal sealed class ChatTileType(ClaudeModule module) : ITileType
 {
     public const string TypeId = "claude.chat";
+
+    /// <summary>Small with a field (the default from "Add tile").</summary>
+    public static readonly TileSize Compact = new(4, 1);
+
+    /// <summary>Big: the chat with history and images, more compact than the tab.</summary>
+    public static readonly TileSize Big = new(4, 3);
 
     public string Id => TypeId;
 
@@ -396,15 +431,22 @@ internal sealed class ChatTileType(ClaudeModule module) : ITileType
 
     public string Icon => ClaudeModule.ClaudeIcon;
 
-    public IReadOnlyList<TileSize> AllowedSizes => [TileSize.Small, TileSize.Wide];
+    public IReadOnlyList<TileSize> AllowedSizes => [TileSize.Small, TileSize.Wide, Compact, Big];
 
-    public TileSize DefaultSize => TileSize.Small;
+    public TileSize DefaultSize => Compact;
 
     public IReadOnlyList<TileSlot> Slots => [];
 
     public TileModel CreateTile(TileConfig config)
     {
-        var tile = new TileModel { Title = DisplayName, Icon = Icon, StateText = config.Size == TileSize.Wide ? T["Tile_Hint"] : null };
+        var tile = new TileModel { Title = DisplayName, Icon = Icon };
+        if (config.Size.Columns >= 3 || config.Size.Rows >= 2)
+        {
+            tile.Elements.Add(new ChatElement { Id = "chat", ActionId = ClaudeActions.Chat, Placeholder = T["Panel_Placeholder"] });
+            return tile;
+        }
+
+        tile.StateText = config.Size == TileSize.Wide ? T["Tile_Hint"] : null;
         tile.Elements.Add(new TapAction { Id = "chat", Label = T["Tile_Open"] });
         tile.Handler = new DelegateInteractionHandler(async (_, _, ct) => await module.OpenChatAsync(null, ct).ConfigureAwait(false));
         return tile;

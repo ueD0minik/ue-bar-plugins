@@ -16,14 +16,14 @@ im eigenen Tab in der Bar, mit der Kachel oder `c <Frage>` in der Schnellsuche �
 | Zwischenablage-Verlauf (`Win + V`) | Eintrag wählen, `Strg + K` → z. B. *Zusammenfassen* |
 | Ein Pin | Rechtsklick → **Aktionen** |
 | Chat | `Win + Alt + C` – markierter Text kommt mit; tippen oder eine Schnell-Aktion klicken (z. B. *Korrigieren* → **Einfügen**) |
-| Chat in der Bar | Bearbeiten → **Neuer Tab** → **Claude** |
+| Chat in der Bar | Bearbeiten → **Neuer Tab** → **Claude**, oder **Kachel hinzufügen** → „Claude“ suchen, in jedem Tab (4x1: Feld, 4x3: der Chat) |
 | Chat, weitere Wege | die Kachel „Claude“ oder `c <Frage>` in der Schnellsuche |
 
-Aktionen: **Frage im Bild beantworten** (bei Bildern ganz oben: nur die Antworten, so kurz wie möglich) · **Claude
-fragen …** (Inhalt plus eigene Frage) · **Zusammenfassen** · **Erklären** · **Übersetzen** (DE ↔ EN,
+Aktionen: **Frage beantworten** (bei Text ganz oben) und **Frage im Bild beantworten** (bei Bildern ganz oben) – nur
+die Antworten, so kurz wie möglich · **Claude fragen …** (Inhalt plus eigene Frage) · **Zusammenfassen** · **Erklären** · **Übersetzen** (DE ↔ EN,
 automatisch erkannt) · **Korrigieren** (Rechtschreibung und Grammatik, direkt einfügbar) · **Text aus Bild + Frage** ·
-und eigene Kurz-Aktionen (Name + Anweisung) aus den Einstellungen. **Standard-Aktionen anpassen** gibt jeder
-Standard-Aktion einen anderen Namen oder eine andere Anweisung.
+und eigene Aktionen. **Einstellungen → Aktionen:** eine Liste aller Aktionen – Name und Anweisung direkt ändern,
+an/aus, Reihenfolge per Ziehen (überall dieselbe), „Auf Standard zurücksetzen“, „Eigene Aktion hinzufügen“.
 
 Die Antwort erscheint im Chatfenster der ue Bar: Markdown, Bilder (`Strg + V`, hineinziehen oder die Büroklammer –
 Datei oder Bildschirmbereich; mehrere pro Nachricht), Schnell-Aktionen für das Angehängte und für jede Antwort

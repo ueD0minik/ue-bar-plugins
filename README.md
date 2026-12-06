@@ -34,7 +34,7 @@ Each plugin needs the ue Bar version named in its README (the plugin interface v
 `SHA256SUMS` lists the SHA-256 of every file of the release. In PowerShell:
 
 ```powershell
-Get-FileHash .\ueBar-plugin-claude-1.1.0.zip -Algorithm SHA256
+Get-FileHash .\ueBar-plugin-claude-1.2.0.zip -Algorithm SHA256
 ```
 
 The hash must match the line for that file in `SHA256SUMS` (upper/lower case does not matter).

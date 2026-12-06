@@ -225,13 +225,14 @@ public sealed class ModuleTests
         var (module, _, fake, _) = await StartAsync(more: new() { ["customActions"] = """[{"id":"1","name":"Stichpunkte","instruction":"Mach drei Stichpunkte","kind":"text"}]""" });
         using var _fake = fake;
         var actions = module.ContentActions;
-        Assert.Equal(["imageanswer", "ask", "summarize", "explain", "translate", "correct", "imagetext", "chat", "custom:1"], actions.Select(a => a.Id));
+        // 1.2.0: one list – the answers first (text, image), own actions after the built-in ones, the chat last.
+        Assert.Equal(["textanswer", "imageanswer", "ask", "summarize", "explain", "translate", "correct", "imagetext", "custom:1", "chat"], actions.Select(a => a.Id));
         Assert.Equal(ContentKinds.None, actions.Single(a => a.Id == "chat").Kinds); // never offered at other places
         Assert.True(actions.Single(a => a.Id == "chat").IsChat); // 1.1.0: Win+Alt+C and the tab open it
         Assert.True(actions.Single(a => a.Id == "correct").ReplacesContent);
         Assert.True(actions.Single(a => a.Id == "ask").AsksQuestion);
         Assert.Contains(actions, a => a.Id == "imagetext" && a.Kinds == ContentKinds.Image);
-        Assert.Equal("Stichpunkte", actions.Last().Label);
+        Assert.Equal("Stichpunkte", actions.Single(a => a.Id == "custom:1").Label);
     }
 
     [Fact]
@@ -438,23 +439,103 @@ public sealed class ChatTests
     }
 
     [Fact]
-    public async Task Built_in_actions_can_be_renamed_and_get_another_instruction()
+    public async Task Built_in_actions_can_be_renamed_switched_off_reordered_and_get_another_instruction()
     {
-        var (module, fake, server) = await StartAsync(api: true, more: new()
-        {
-            ["builtinActions"] = """[{"action":"imageanswer","name":"Quiz","instruction":"Antworte mit einem Wort."},{"action":"summarize","name":"Kurz"},{"action":"chat","name":"nicht erlaubt"}]""",
-        });
+        var list = """
+            [{"id":"summarize","builtin":"true","enabled":"true","name":"Kurz","instruction":""},
+             {"id":"imageanswer","builtin":"true","enabled":"true","name":"Quiz","instruction":"Antworte mit einem Wort."},
+             {"id":"explain","builtin":"true","enabled":"false","name":"Erklären","instruction":""},
+             {"id":"x1","enabled":"true","name":"Stichpunkte","instruction":"Drei Stichpunkte","kind":"both"},
+             {"id":"chat","name":"nicht erlaubt"}]
+            """;
+        var (module, fake, server) = await StartAsync(api: true, more: new() { ["actions"] = list });
         using var _fake = fake;
         var actions = module.ContentActions;
-        Assert.Equal("Quiz", actions.Single(a => a.Id == "imageanswer").Label);
-        Assert.Equal("Kurz", actions.Single(a => a.Id == "summarize").Label);
-        Assert.NotEqual("nicht erlaubt", actions.Single(a => a.Id == "chat").Label); // the chat is not adjustable
-        Assert.Contains(module.SettingFields, f => f.Key == "builtinActions");
+
+        // The user's order, "explain" off, the built-in actions the list does not have at the end, the chat last.
+        Assert.Equal(["summarize", "imageanswer", "custom:x1", "textanswer", "ask", "translate", "correct", "imagetext", "chat"], actions.Select(a => a.Id));
+        Assert.Equal(("Kurz", "Quiz"), (actions[0].Label, actions[1].Label));
+        Assert.Equal(ContentKinds.Text | ContentKinds.Image, actions[2].Kinds);
+        Assert.NotEqual("nicht erlaubt", actions[^1].Label); // the chat is not in the list
 
         await module.RunContentActionAsync(new ContentActionRequest("imageanswer", ContentItem.FromImage(Png1)), new FakeResponse(), default);
         var text = JsonNode.Parse(server.Requests.Last().Body)!["messages"]![0]!["content"]![1]!["text"]!.GetValue<string>();
         Assert.StartsWith("Antworte mit einem Wort.", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("Output only the answers", text, StringComparison.Ordinal);
+
+        await module.RunContentActionAsync(new ContentActionRequest("summarize", ContentItem.FromText("abc")), new FakeResponse(), default);
+        var summary = JsonNode.Parse(server.Requests.Last().Body)!["messages"]![0]!["content"]![0]!["text"]!.GetValue<string>();
+        Assert.StartsWith("Summarize the following content", summary, StringComparison.Ordinal); // empty = the default instruction
+    }
+
+    [Fact]
+    public async Task The_settings_show_one_list_of_all_actions_with_the_built_in_ones_as_defaults()
+    {
+        var (module, fake, _) = await StartAsync();
+        using var _fake = fake;
+        var field = Assert.Single(module.SettingFields, f => f.Key == "actions");
+        Assert.Equal(SettingFieldKind.List, field.Kind);
+        Assert.DoesNotContain(module.SettingFields, f => f.Key is "customActions" or "builtinActions");
+        var defaults = ModuleSettingValues.ParseList(field.DefaultValue);
+        Assert.Equal(["textanswer", "imageanswer", "ask", "summarize", "explain", "translate", "correct", "imagetext"], defaults.Select(d => d["id"]));
+        Assert.All(defaults, d => Assert.Equal(("true", "true"), (d["builtin"], d["enabled"])));
+        Assert.Equal("Frage beantworten", defaults[0]["name"]);
+        Assert.Contains("Output only the answers", defaults[0]["instruction"], StringComparison.Ordinal);
+        Assert.Contains(field.ItemFields!, f => f.Key == "enabled" && f.Kind == SettingFieldKind.Toggle);
+        Assert.Equal("builtin=false", field.ItemFields!.Single(f => f.Key == "kind").ShowWhen);
+
+        var rows = module.GetListRows("actions", [.. defaults, new Dictionary<string, string> { ["id"] = "o", ["name"] = "Mein", ["kind"] = "image", ["enabled"] = "false" }]);
+        Assert.Equal("Frage beantworten", rows[0].Title);
+        Assert.Contains("Standard", rows[0].Detail, StringComparison.Ordinal);
+        Assert.Equal(("Mein", "Eigene · Bild · aus"), (rows[^1].Title, rows[^1].Detail));
+    }
+
+    [Fact]
+    public async Task Own_actions_and_renames_of_before_move_into_the_new_list()
+    {
+        var (module, fake, _) = await StartAsync(more: new()
+        {
+            ["customActions"] = """[{"id":"1","name":"Stichpunkte","instruction":"Mach drei Stichpunkte","kind":"text"}]""",
+            ["builtinActions"] = """[{"action":"imageanswer","name":"Quiz"}]""",
+        });
+        using var _fake = fake;
+        Assert.Equal("Quiz", module.ContentActions.Single(a => a.Id == "imageanswer").Label);
+        Assert.Equal("Stichpunkte", module.ContentActions.Single(a => a.Id == "custom:1").Label);
+        var defaults = ModuleSettingValues.ParseList(module.SettingFields.Single(f => f.Key == "actions").DefaultValue);
+        Assert.Contains(defaults, d => d["id"] == "1" && d["name"] == "Stichpunkte"); // shown in the list until it is saved
+    }
+
+    [Fact]
+    public async Task Answer_the_question_is_first_for_text_short_and_with_its_instruction()
+    {
+        var (module, fake, _) = await StartAsync();
+        using var _fake = fake;
+        var first = module.ContentActions.First(a => (a.Kinds & ContentKinds.Text) != 0);
+        Assert.Equal(("textanswer", "Frage beantworten", ContentKinds.Text), (first.Id, first.Label, first.Kinds));
+        Assert.True(ClaudeActions.IsQuick("textanswer"));
+
+        await module.RunContentActionAsync(new ContentActionRequest("textanswer", ContentItem.FromText("Wie viel sind 2 m und 3 m?")), new FakeResponse(), default);
+        Assert.Contains($"--model {ClaudeModels.Sonnet}", fake.Arguments.Replace("\"", "", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("Output only the answers", fake.Input, StringComparison.Ordinal);
+        Assert.Contains("Wie viel sind 2 m und 3 m?", fake.Input, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Claude_is_found_in_add_tile_and_its_tile_has_a_small_and_a_big_size()
+    {
+        var (module, fake, _) = await StartAsync();
+        using var _fake = fake;
+        var hit = Assert.Single(await module.SearchAsync("clau", 10, default));
+        Assert.Equal("Claude", hit.Name);
+        Assert.Single(await module.SearchAsync("", 10, default));
+        Assert.Empty(await module.SearchAsync("lampe", 10, default));
+        var suggestion = module.SuggestTile(hit)!;
+        Assert.Equal(("claude.chat", new TileSize(4, 1)), (suggestion.Type, suggestion.Size));
+
+        var type = module.TileTypes.Single(t => t.Id == "claude.chat");
+        Assert.Equal([TileSize.Small, TileSize.Wide, new TileSize(4, 1), new TileSize(4, 3)], type.AllowedSizes);
+        Assert.IsType<TapAction>(Assert.Single(type.CreateTile(new TileConfig { Size = TileSize.Small }).Elements));
+        Assert.Equal("chat", Assert.IsType<ChatElement>(Assert.Single(type.CreateTile(new TileConfig { Size = new TileSize(4, 1) }).Elements)).ActionId);
+        Assert.IsType<ChatElement>(Assert.Single(type.CreateTile(new TileConfig { Size = new TileSize(4, 3) }).Elements));
     }
 
     [Fact]

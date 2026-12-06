@@ -16,14 +16,14 @@ bar, with the tile or `c <question>` in the quick search – with images. Nothin
 | Clipboard history (`Win + V`) | select an entry, `Ctrl + K` → e.g. *Summarize* |
 | A pin | right-click → **Actions** |
 | Chat | `Win + Alt + C` – marked text comes along; type, or click a quick action (e.g. *Correct* → **Paste**) |
-| Chat in the bar | edit mode → **New tab** → **Claude** |
+| Chat in the bar | edit mode → **New tab** → **Claude**, or **Add tile** → search "Claude" in any tab (4x1: field, 4x3: the chat) |
 | Chat, other ways | the tile "Claude", or `c <question>` in the quick search |
 
-Actions: **Answer the question in the image** (first for images: only the answers, as short as possible) · **Ask
-Claude …** (content plus your own question) · **Summarize** · **Explain** · **Translate** (DE ↔ EN,
+Actions: **Answer the question** (first for text) and **Answer the question in the image** (first for images) – only
+the answers, as short as possible · **Ask Claude …** (content plus your own question) · **Summarize** · **Explain** · **Translate** (DE ↔ EN,
 recognized automatically) · **Correct** (spelling and grammar, ready to paste) · **Text from image + question** · and
-your own short actions (name + instruction) from the settings. **Adjust built-in actions** gives any built-in action
-another name or instruction.
+your own actions. **Settings → Actions:** one list of all actions – name and instruction to edit, show/hide, the order
+by dragging (the same everywhere), "Reset to default", "Add own action".
 
 The answer appears in the chat window of ue Bar: Markdown, images (`Ctrl + V`, drag and drop, or the paper clip – file
 or screen area; several per message), quick actions for what you attached, and for every answer **Copy**

@@ -148,13 +148,13 @@
     <value>z. B. Stichpunkte</value>
   </data>
   <data name="Settings_Actions" xml:space="preserve">
-    <value>Eigene Kurz-Aktionen</value>
+    <value>Aktionen</value>
   </data>
   <data name="Settings_ActionsAdd" xml:space="preserve">
-    <value>Aktion hinzufügen</value>
+    <value>Eigene Aktion hinzufügen</value>
   </data>
   <data name="Settings_Actions_Hint" xml:space="preserve">
-    <value>Erscheinen neben Zusammenfassen, Übersetzen … mit ihrem Namen und führen deine Anweisung auf den Inhalt aus.</value>
+    <value>Hier legst du fest, welche Schnell-Aktionen erscheinen und was Claude dabei tun soll. Eine Aktion aufklappen, um Name und Anweisung zu ändern oder sie auszuschalten; am Griff ziehen ändert die Reihenfolge – überall dieselbe (Screenshot, Win+V, Pins, Chat).</value>
   </data>
   <data name="Settings_ApiKey" xml:space="preserve">
     <value>API-Schlüssel</value>
@@ -315,28 +315,40 @@
   <data name="Panel_Placeholder" xml:space="preserve">
     <value>Claude fragen … (Enter sendet, Strg+V für Bilder)</value>
   </data>
-  <data name="Settings_BuiltIn" xml:space="preserve">
-    <value>Standard-Aktionen anpassen</value>
+  <data name="Action_TextAnswer" xml:space="preserve">
+    <value>Frage beantworten</value>
   </data>
-  <data name="Settings_BuiltIn_Hint" xml:space="preserve">
-    <value>Gib einer Standard-Aktion einen anderen Namen oder eine andere Anweisung (leer = wie bisher). Mehrere Aktionen: je eine Zeile.</value>
+  <data name="Action_TextAnswer_Hint" xml:space="preserve">
+    <value>Nur die Antworten, so kurz wie möglich</value>
   </data>
-  <data name="Settings_BuiltInAdd" xml:space="preserve">
-    <value>Aktion anpassen</value>
+  <data name="Entity_Name" xml:space="preserve">
+    <value>Claude</value>
   </data>
-  <data name="Settings_BuiltInAction" xml:space="preserve">
-    <value>Aktion</value>
+  <data name="Entity_State" xml:space="preserve">
+    <value>Chat mit Claude</value>
   </data>
-  <data name="Settings_BuiltInName" xml:space="preserve">
-    <value>Neuer Name</value>
+  <data name="Settings_ActionBuiltIn_Hint" xml:space="preserve">
+    <value>Standard-Aktion: Name und Anweisung frei änderbar – „Auf Standard zurücksetzen“ stellt sie wieder her.</value>
   </data>
-  <data name="Settings_BuiltInName_Example" xml:space="preserve">
-    <value>z. B. Quiz-Antwort</value>
+  <data name="Settings_ActionEnabled" xml:space="preserve">
+    <value>Anzeigen</value>
   </data>
-  <data name="Settings_BuiltInInstruction" xml:space="preserve">
-    <value>Eigene Anweisung</value>
+  <data name="Settings_ActionEnabled_Hint" xml:space="preserve">
+    <value>Aus: Die Aktion wird nirgends angeboten.</value>
   </data>
-  <data name="Settings_BuiltInInstruction_Example" xml:space="preserve">
-    <value>z. B. Antworte mit einem Wort.</value>
+  <data name="Settings_ActionNew" xml:space="preserve">
+    <value>Neue Aktion</value>
+  </data>
+  <data name="Settings_ActionOwn" xml:space="preserve">
+    <value>Eigene</value>
+  </data>
+  <data name="Settings_ActionStandard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Settings_ActionOff" xml:space="preserve">
+    <value>aus</value>
+  </data>
+  <data name="Settings_KindFiles" xml:space="preserve">
+    <value>Dateien</value>
   </data>
 </root>
