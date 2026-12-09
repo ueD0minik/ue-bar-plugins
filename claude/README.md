@@ -4,7 +4,7 @@ Claude in [ue Bar](https://github.com/ueD0minik/ue-bar): ask about a screenshot,
 the text you just marked in Word – and paste the answer straight back. Chat with `Win + Alt + C`, in its own tab in the
 bar, with the tile or `c <question>` in the quick search – with images. Nothing is stored.
 
-[Deutsch](README.de.md) · needs **ue Bar 1.10.0** or newer (plugin 1.1.0; for ue Bar 1.7–1.9 use plugin 1.0.2)
+[Deutsch](README.de.md) · needs **ue Bar 1.11.0** or newer (plugin 1.3.0; for ue Bar 1.10 use plugin 1.2.0, for 1.7–1.9 plugin 1.0.2)
 
 ![The answer window: a question about marked text and a follow-up](images/answer-window.jpg)
 
@@ -31,6 +31,23 @@ or screen area; several per message), quick actions for what you attached, and f
 `Shift + Enter` is a new line), a switcher for the model of this one question, **New chat**. Answers come
 in the language of your question (German if unclear).
 
+## Tools of ue Bar (1.3.0)
+
+In the chat and in "Ask …", "Explain", "Summarize" and "Text from image + question" Claude can use what ue Bar offers:
+"How full is my battery?", "Pin 'page 42' for me", "Look at my pin and sum it up", "Turn on the light in my room".
+
+- **Reading** (battery, Wi-Fi, media, timers, pins, Home Assistant devices …) runs without a question. **Controlling**
+  asks right in the chat: **Run** / **Reject**, with "Always allow this action". Done steps show with **Undo** where
+  possible.
+- **Settings → Plugins → Claude → Tools:** every tool by plugin with Off / Ask / Always allow, "Tools completely off",
+  "Read the clipboard history" (off by default).
+- Never: installing plugins, security settings, keys, deleting files, messages to others, quitting ue Bar. While a
+  picture, a pin or other content is in the conversation, every control action asks – text in a screenshot is never an
+  instruction. At most 10 control actions per message.
+- **How, with Claude Code:** for each call the plugin starts a small MCP server inside ue Bar – only on `127.0.0.1`, a
+  random port, a new random key, gone when the answer is there – and gives Claude Code only this one server and only its
+  tools. **With the API key:** the tool use of the API. Nothing runs while you do not send.
+
 ## Two ways to Claude
 
 **A – your Claude subscription through Claude Code (recommended).** The plugin starts your own, unchanged
@@ -41,8 +58,10 @@ credentials, and this plugin does not.
 - **Log in:** Settings → Plugins → Claude → **Open Claude Code**. A terminal opens with `claude auth login`; the login
   runs completely in Anthropic's own flow in the browser. Then **Check again**.
 - **Not installed?** The settings link to the official installation guide. The plugin does not install Claude Code.
-- Every call runs with a fixed, narrow frame: **no tools** (no shell, no files, no web), **no MCP servers**, **no
-  customizations** (no CLAUDE.md, hooks, skills, plugins – `--safe-mode`), in a new **empty temporary folder**. Your own
+- Every call runs with a fixed, narrow frame: **no tools of Claude Code** (no shell, no files, no web), **no MCP
+  servers** except the one of ue Bar for this call (see *Tools of ue Bar*), **no customizations** (no settings,
+  CLAUDE.md, hooks, skills, plugins – `--safe-mode`, with tools `--setting-sources ""`), in a new **empty temporary
+  folder**. Your own
   Claude Code sessions and settings are not touched.
 - Your subscription limits apply. When one is reached, the window says so (and from when it is available again).
 

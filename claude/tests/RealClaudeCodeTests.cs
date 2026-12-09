@@ -38,4 +38,28 @@ public sealed class RealClaudeCodeTests
         Assert.Empty(added);
         Assert.Empty(Directory.GetDirectories(Path.GetTempPath(), ClaudeCodeBackend.WorkFolderPrefix + "*"));
     }
+
+    [Fact]
+    public async Task A_real_call_with_tools_uses_only_the_tools_of_ue_Bar()
+    {
+        if (Environment.GetEnvironmentVariable("UEBAR_REAL_CLAUDE") != "1")
+        {
+            return;
+        }
+
+        ClaudeCodeStatus? status = null;
+        var backend = new ClaudeCodeBackend(new ClaudeCodeLocator(), () => status);
+        status = await backend.DetectAsync(default);
+        var tools = new AgentToolsTests.FakeTools();
+        var text = new System.Text.StringBuilder();
+
+        await backend.RunAsync(
+            new ClaudeRequest(ClaudeModels.Haiku, Prompts.SystemFor(tools), [new ClaudeMessage(true, "Wie ist mein Akkustand? Nutze dein Werkzeug und antworte mit der Zahl.")]) { Tools = tools },
+            p => text.Append(p),
+            default);
+
+        Assert.Equal(["win_status"], tools.Calls);
+        Assert.Contains("73", text.ToString(), StringComparison.Ordinal);
+        Assert.Empty(Directory.GetDirectories(Path.GetTempPath(), ClaudeCodeBackend.WorkFolderPrefix + "*"));
+    }
 }

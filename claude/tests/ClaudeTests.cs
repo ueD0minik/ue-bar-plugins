@@ -184,6 +184,23 @@ public sealed class ApiTests
 /// <summary>The plugin as ue Bar sees it: settings, actions, models, chat, the log.</summary>
 public sealed class ModuleTests
 {
+    [Fact]
+    public async Task Tools_are_asked_for_only_while_sending_and_only_for_actions_that_use_them()
+    {
+        var (module, _, _, server) = await StartAsync(claudeCode: false, key: "sk-ant-x");
+        var tools = new AgentToolsTests.FakeTools();
+
+        var translate = new AgentToolsTests.CountingResponse { Tools = tools };
+        await module.RunContentActionAsync(new ContentActionRequest("translate", ContentItem.FromText("Hallo")), translate, default);
+        Assert.Equal(0, translate.AgentToolsAsked);
+        Assert.Null(JsonNode.Parse(server.Requests[^1].Body)!["tools"]);
+
+        var chat = new AgentToolsTests.CountingResponse { Tools = tools };
+        await module.RunContentActionAsync(new ContentActionRequest("chat", ContentItem.Empty) { Question = "Wie ist mein Akkustand?" }, chat, default);
+        Assert.Equal(1, chat.AgentToolsAsked);
+        Assert.Equal(2, JsonNode.Parse(server.Requests[^1].Body)!["tools"]!.AsArray().Count);
+    }
+
     private static async Task<(ClaudeModule Module, FakeContext Context, FakeClaudeCode Fake, FakeAnthropic Server)> StartAsync(bool claudeCode = true, bool loggedIn = true, string? key = null, string way = "auto", Dictionary<string, string>? more = null)
     {
         var fake = new FakeClaudeCode(installed: claudeCode, loggedIn: loggedIn);
@@ -215,7 +232,7 @@ public sealed class ModuleTests
     {
         var json = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plugin.json")))!;
         Assert.Equal(ClaudeModule.ModuleId, json["id"]!.GetValue<string>());
-        Assert.Equal("1.9", json["sdkVersion"]!.GetValue<string>()); // 1.1.0: chat, several images, tab template
+        Assert.Equal("1.10", json["sdkVersion"]!.GetValue<string>()); // 1.3.0: tools of ue Bar (1.1.0: chat, several images, tab template)
         Assert.Equal("UeBar.Plugins.Claude.dll", json["entryAssembly"]!.GetValue<string>());
     }
 

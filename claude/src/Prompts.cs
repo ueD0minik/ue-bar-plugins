@@ -44,6 +44,21 @@ internal static class Prompts
         + "or of the given text when there is no question; if that is unclear, answer in German. "
         + "You have no tools and cannot open files, links or the web; say so if something needs that.";
 
+    /// <summary>1.3.0: instead of "no tools" when ue Bar gives tools for the turn (the app's rules follow it).</summary>
+    public const string SystemWithTools =
+        "You are Claude, helping inside ue Bar, a small dashboard app on Windows. Answer directly and to the point. "
+        + "Use Markdown where it helps (lists, code blocks, tables). Answer in the language of the user's question, "
+        + "or of the given text when there is no question; if that is unclear, answer in German. "
+        + "Besides the tools of ue Bar you have none: you cannot open files, links or the web; say so if something needs that.";
+
+    /// <summary>Actions that may use tools: the chat, questions and explaining – not those whose answer replaces a text.</summary>
+    public static bool UsesTools(string actionId) =>
+        actionId is ClaudeActions.Chat or ClaudeActions.Ask or ClaudeActions.Explain or ClaudeActions.Summarize or ClaudeActions.ImageText;
+
+    /// <summary>The system prompt of a turn: with tools, the app's rules for them come after it.</summary>
+    public static string SystemFor(IAgentToolSession? tools) =>
+        tools is { Tools.Count: > 0 } ? SystemWithTools + " " + tools.Instructions : System;
+
     public const string TextAnswerInstruction =
         "The text contains one or more questions or tasks. Answer them. Output only the answers, as short as possible: "
         + "for a multiple-choice question the correct option, for a calculation the result with its unit. Do not repeat "
@@ -54,7 +69,7 @@ internal static class Prompts
         + "for a multiple-choice question the correct option, for a calculation the result with its unit. Do not repeat "
         + "the question, no explanation, no introduction. Several questions: numbered, in the order they appear in the image.";
 
-    public static ClaudeRequest Build(ContentActionRequest request, string model, IReadOnlyList<ActionSetting>? actions = null)
+    public static ClaudeRequest Build(ContentActionRequest request, string model, IReadOnlyList<ActionSetting>? actions = null, IAgentToolSession? tools = null)
     {
         var messages = new List<ClaudeMessage>();
         for (var i = 0; i < request.History.Count; i++)
@@ -67,7 +82,8 @@ internal static class Prompts
 
         var current = request.History.Count == 0 ? request.Content : request.Attachments;
         messages.Add(UserMessage(request.ActionId, current, request.Question, actions));
-        return new ClaudeRequest(model, System, messages);
+        var withTools = tools is { Tools.Count: > 0 } ? tools : null;
+        return new ClaudeRequest(model, SystemFor(withTools), messages) { Tools = withTools };
     }
 
     private static ClaudeMessage UserMessage(string actionId, ContentItem? content, string? question, IReadOnlyList<ActionSetting>? actions) =>

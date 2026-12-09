@@ -1,5 +1,22 @@
 # Changelog – Claude plugin
 
+## 1.3.0
+
+Needs ue Bar 1.11.0 or newer (plugin interface 1.10).
+
+- **Claude can use ue Bar – with your OK.** In the chat, "Ask …", "Explain", "Summarize" and "Text from image + question"
+  Claude gets the tools ue Bar allows: read the battery, Wi-Fi, media, timers, pins, Home Assistant devices …; pin a
+  text, start a timer, switch a light, set the volume … Controlling asks in the chat (**Run** / **Reject**, "Always allow
+  this action"), every step shows with **Undo** where possible. Which tools, and how: Settings → Plugins → Claude →
+  **Tools**. Translate, Correct and the short answers run without tools.
+- **With Claude Code:** the plugin starts a small MCP server inside ue Bar only for the one call – local
+  (`127.0.0.1`, random port), with a new random key per call, gone when the answer is there. Claude Code gets only this
+  server (`--strict-mcp-config`), no built-in tools (`--tools ""`) and only the tools of ue Bar allowed
+  (`--allowedTools mcp__uebar`); instead of `--safe-mode`, which would switch off every MCP server, `--setting-sources ""`
+  keeps your settings, CLAUDE.md, hooks, skills and plugins out. Without tools the call is the same as before.
+- **With the API key:** tool use of the Messages API, at most 12 rounds per message.
+- Text before and after a tool call is kept apart by a paragraph.
+
 ## 1.2.0
 
 Needs ue Bar 1.10.0 or newer (plugin interface 1.9); with 1.10.1 the small and the big tile share the chat with the tab

@@ -71,6 +71,11 @@ internal sealed class ClaudeCodeLocator
 /// it is deleted – only the one of this call, the user's own sessions are never touched,</item>
 /// <item>with the image as content of the message (stream-json input) – no image file.</item>
 /// </list>
+/// With tools (1.3.0, P3-4) the frame stays as narrow, with one own tool source: no built-in tools, only the MCP server
+/// of ue Bar for this call (<see cref="McpToolServer"/>, <c>--strict-mcp-config --mcp-config</c>), only its tools allowed
+/// without a prompt (<c>--allowedTools mcp__uebar</c>, the app asks the user itself). <c>--safe-mode</c> would switch off
+/// every MCP server too, so <c>--setting-sources ""</c> takes its place: no settings, CLAUDE.md, hooks, skills or plugins
+/// of the user are loaded.
 /// </summary>
 internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCodeStatus?> lastStatus) : IClaudeBackend
 {
@@ -89,6 +94,9 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
 
     /// <summary>Arguments of the last call (tests check the rights frame).</summary>
     internal IReadOnlyList<string>? LastArguments { get; private set; }
+
+    /// <summary>Tool calls through the MCP server in the last call (tests).</summary>
+    internal int LastToolCalls { get; private set; }
 
     /// <summary>"Is it installed, is the user logged in?" – <c>claude --version</c> and <c>claude auth status --json</c>, no token files.</summary>
     public async Task<ClaudeCodeStatus> DetectAsync(CancellationToken cancellationToken)
@@ -128,6 +136,31 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
         }
     }
 
+    /// <summary>Name of the MCP configuration in the temporary working folder.</summary>
+    public const string McpConfigFile = "uebar-mcp.json";
+
+    /// <summary>How long Claude Code waits for one tool (the user may first have to answer the question in the chat).</summary>
+    public static readonly TimeSpan ToolTimeout = TimeSpan.FromMinutes(5);
+
+    /// <summary>The command line of a call with tools (1.3.0): only the MCP server of ue Bar, only its tools.</summary>
+    public static IReadOnlyList<string> ArgumentsWithTools(string model, string system, string mcpConfig) =>
+    [
+        "-p",
+        "--input-format", "stream-json",
+        "--output-format", "stream-json",
+        "--verbose",
+        "--include-partial-messages",
+        "--no-session-persistence",
+        "--tools", "",
+        "--strict-mcp-config",
+        "--mcp-config", mcpConfig,
+        "--allowedTools", "mcp__" + McpToolServer.ServerName,
+        "--setting-sources", "",
+        "--disable-slash-commands",
+        "--model", model,
+        "--system-prompt", system,
+    ];
+
     /// <summary>The command line of one call – fixed and narrow; only the model changes.</summary>
     public static IReadOnlyList<string> Arguments(string model, string system) =>
     [
@@ -159,17 +192,41 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
 
         var work = Path.Combine(TempRoot ?? Path.GetTempPath(), WorkFolderPrefix + Guid.NewGuid().ToString("N")[..12]);
         Directory.CreateDirectory(work);
-        var arguments = Arguments(request.Model, OneLine(request.System));
-        LastArguments = arguments;
+        McpToolServer? server = null;
         try
         {
+            IReadOnlyList<string> arguments;
+            Dictionary<string, string>? environment = null;
+            if (request.HasTools)
+            {
+                // The server lives exactly as long as this call; its address and one-time token go into a file of the
+                // temporary folder (a cmd.exe line would lose the quotes of inline JSON).
+                server = McpToolServer.Start(request.Tools!, cancellationToken);
+                var config = Path.Combine(work, McpConfigFile);
+                await File.WriteAllTextAsync(config, server.ConfigJson(), cancellationToken).ConfigureAwait(false);
+                arguments = ArgumentsWithTools(request.Model, OneLine(request.System), config);
+                var ms = ((long)ToolTimeout.TotalMilliseconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                environment = new() { ["MCP_TOOL_TIMEOUT"] = ms, ["MCP_TIMEOUT"] = "30000" };
+            }
+            else
+            {
+                arguments = Arguments(request.Model, OneLine(request.System));
+            }
+
+            LastArguments = arguments;
             var input = Input(request);
             var parser = new StreamParser(onText);
-            var result = await RunAsync(exe, arguments, work, input, parser.OnLine, cancellationToken).ConfigureAwait(false);
+            var result = await RunAsync(exe, arguments, work, input, parser.OnLine, cancellationToken, environment).ConfigureAwait(false);
             parser.Finish(result.ExitCode, result.Error);
+            LastToolCalls = server?.Calls ?? 0;
         }
         finally
         {
+            if (server is not null)
+            {
+                await server.DisposeAsync().ConfigureAwait(false);
+            }
+
             Cleanup(work, lastStatus()?.ProjectsDirectory);
         }
     }
@@ -298,7 +355,7 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
         }
     }
 
-    private async Task<Ended> RunAsync(string exe, IReadOnlyList<string> arguments, string? work, string? input, Action<string> onLine, CancellationToken cancellationToken)
+    private async Task<Ended> RunAsync(string exe, IReadOnlyList<string> arguments, string? work, string? input, Action<string> onLine, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment = null)
     {
         var start = StartInfo(exe, arguments);
         start.WorkingDirectory = work ?? Path.GetTempPath();
@@ -309,7 +366,7 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
         start.StandardErrorEncoding = Encoding.UTF8;
         start.UseShellExecute = false;
         start.CreateNoWindow = true;
-        foreach (var (key, value) in ExtraEnvironment ?? new Dictionary<string, string>())
+        foreach (var (key, value) in (environment ?? new Dictionary<string, string>()).Concat(ExtraEnvironment ?? new Dictionary<string, string>()))
         {
             start.Environment[key] = value;
         }
@@ -390,6 +447,8 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
     internal sealed class StreamParser(Action<string> onText)
     {
         private bool _gotText;
+        private bool _gotDelta;
+        private bool _newMessage;
         private bool _limit;
         private DateTimeOffset? _resetsAt;
         private string? _resultError;
@@ -415,21 +474,30 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
             switch (json?["type"]?.GetValue<string>())
             {
                 case "stream_event":
-                    if (json["event"] is JsonObject e && AnthropicApi.Str(e["type"]) == "content_block_delta" && e["delta"] is JsonObject d
+                    if (json["event"] is not JsonObject e)
+                    {
+                        break;
+                    }
+
+                    if (AnthropicApi.Str(e["type"]) == "message_start")
+                    {
+                        _newMessage = true; // 1.3.0: after a tool, the answer goes on in a new message – a new paragraph
+                    }
+                    else if (AnthropicApi.Str(e["type"]) == "content_block_delta" && e["delta"] is JsonObject d
                         && AnthropicApi.Str(d["type"]) == "text_delta" && AnthropicApi.Str(d["text"]) is { Length: > 0 } piece)
                     {
-                        _gotText = true;
-                        onText(piece);
+                        Emit(piece);
+                        _gotDelta = true;
                     }
 
                     break;
-                case "assistant" when !_gotText && json["message"] is JsonObject message && message["content"] is JsonArray blocks:
+                case "assistant" when !_gotDelta && json["message"] is JsonObject message && message["content"] is JsonArray blocks:
+                    _newMessage = true;
                     foreach (var block in blocks.OfType<JsonObject>().Where(b => b["type"]?.GetValue<string>() == "text"))
                     {
                         if (block["text"]?.GetValue<string>() is { Length: > 0 } whole)
                         {
-                            _gotText = true;
-                            onText(whole);
+                            Emit(whole);
                         }
                     }
 
@@ -455,6 +523,18 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
 
                     break;
             }
+        }
+
+        private void Emit(string piece)
+        {
+            if (_newMessage && _gotText)
+            {
+                onText("\n\n");
+            }
+
+            _newMessage = false;
+            _gotText = true;
+            onText(piece);
         }
 
         public void Finish(int exitCode, string error)

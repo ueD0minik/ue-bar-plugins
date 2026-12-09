@@ -13,7 +13,7 @@ namespace UeBar.Plugins.Claude;
 /// (ue Bar never touches a Claude.ai token); way B: an Anthropic API key. Temporary: the conversation lives only in the
 /// answer window of ue Bar; nothing is stored, and the log has kind, duration and errors only.
 /// </summary>
-public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettingsActions, IContentActionProvider, IQuickCommandProvider, IModuleDiagnostics, ITabTemplateProvider, IEntitySource, ISettingListPresenter
+public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings, IModuleSettingsActions, IContentActionProvider, IQuickCommandProvider, IModuleDiagnostics, ITabTemplateProvider, IEntitySource, ISettingListPresenter
 {
     public const string ModuleId = "claude";
     public const string ClaudeIcon = "U+E8BD";
@@ -298,7 +298,9 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
         response.SetOptions(choices, model);
         response.SetStatus(T.Format(way == ClaudeWay.Api ? "Status_AskingApi" : "Status_AskingClaudeCode", ClaudeModels.LabelOf(model, _apiModels)));
 
-        var claudeRequest = Prompts.Build(request, model, options.Actions);
+        // 1.3.0 (P3-4): the tools ue Bar allows – asked for only now, while sending; null when off or not offered.
+        var tools = Prompts.UsesTools(request.ActionId) ? response.AgentTools : null;
+        var claudeRequest = Prompts.Build(request, model, options.Actions, tools);
         var answer = new System.Text.StringBuilder();
         var clock = Stopwatch.StartNew();
         Interlocked.Increment(ref _calls);
@@ -327,7 +329,7 @@ public sealed class ClaudeModule : IModule, ILiveModuleSettings, IModuleSettings
             throw;
         }
 
-        _context?.Log.Info($"Action {LogName(request.ActionId)} ({way}, {model}, {request.Origin}, {request.History.Count} earlier turns): {answer.Length} chars in {clock.Elapsed.TotalSeconds:0.0} s");
+        _context?.Log.Info($"Action {LogName(request.ActionId)} ({way}, {model}, {request.Origin}, {request.History.Count} earlier turns, {(claudeRequest.HasTools ? $"{claudeRequest.Tools!.Tools.Count} tools" : "no tools")}): {answer.Length} chars in {clock.Elapsed.TotalSeconds:0.0} s");
         if (request.ActionId is ClaudeActions.Translate or ClaudeActions.Correct)
         {
             response.SetResultText(Prompts.ResultOf(answer.ToString()));

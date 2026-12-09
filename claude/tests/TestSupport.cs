@@ -91,6 +91,39 @@ internal sealed class FakeClaudeCode : IDisposable
 
     public string Input => File.Exists(Path.Combine(Root, "stdin.txt")) ? File.ReadAllText(Path.Combine(Root, "stdin.txt")) : "";
 
+    public string ProcessEnvironment => File.Exists(Path.Combine(Root, "env.txt")) ? File.ReadAllText(Path.Combine(Root, "env.txt")) : "";
+
+    /// <summary>What the fake got from the MCP server of the plugin (status and JSON answer per line).</summary>
+    public string McpAnswers => File.Exists(Path.Combine(Root, "mcp.txt")) ? File.ReadAllText(Path.Combine(Root, "mcp.txt")) : "";
+
+    /// <summary>1.3.0: behave like Claude Code with an MCP server – initialize, list the tools, call one, try a wrong token.</summary>
+    public void CallsTool(string tool, string argumentsJson) =>
+        File.WriteAllText(
+            Path.Combine(Root, "mcp.ps1"),
+            McpScript.Replace("TOOL_NAME", tool, StringComparison.Ordinal).Replace("TOOL_ARGS", argumentsJson.Replace("'", "''", StringComparison.Ordinal), StringComparison.Ordinal),
+            new UTF8Encoding(false));
+
+    private const string McpScript = """
+        param($config, $dir)
+        $ErrorActionPreference = 'Stop'
+        $c = Get-Content -Raw $config | ConvertFrom-Json
+        $s = $c.mcpServers.uebar
+        $h = @{ Authorization = $s.headers.Authorization }
+        $out = Join-Path $dir 'mcp.txt'
+        function Rpc($body) {
+          $r = Invoke-WebRequest -UseBasicParsing -Method Post -Uri $s.url -Headers $h -ContentType 'application/json' -Body $body
+          Add-Content -Path $out -Value ([string]$r.StatusCode + ' ' + $r.Content) -Encoding UTF8
+        }
+        Rpc '{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"fake","version":"1"}}}'
+        Rpc '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+        Rpc '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+        Rpc ('{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"TOOL_NAME","arguments":' + 'TOOL_ARGS' + '}}')
+        try {
+          Invoke-WebRequest -UseBasicParsing -Method Post -Uri $s.url -Headers @{ Authorization = 'Bearer wrong' } -ContentType 'application/json' -Body '{"jsonrpc":"2.0","id":3,"method":"tools/list"}' | Out-Null
+          Add-Content -Path $out -Value 'wrong token accepted' -Encoding UTF8
+        } catch { Add-Content -Path $out -Value 'wrong token refused' -Encoding UTF8 }
+        """;
+
     public IReadOnlyDictionary<string, string> Environment => new Dictionary<string, string> { ["FAKE_DIR"] = Root };
 
     /// <summary>The stream-json lines of the next answer: text pieces, then a result.</summary>
@@ -147,7 +180,11 @@ internal sealed class FakeClaudeCode : IDisposable
         )
         echo %*> "%FAKE_DIR%\args.txt"
         cd > "%FAKE_DIR%\cwd.txt"
+        set > "%FAKE_DIR%\env.txt"
         findstr "^" > "%FAKE_DIR%\stdin.txt"
+        if exist "%FAKE_DIR%\mcp.ps1" (
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%FAKE_DIR%\mcp.ps1" "%CD%\uebar-mcp.json" "%FAKE_DIR%"
+        )
         if exist "%FAKE_DIR%\transcript.flag" (
           set "p=%CD::=-%"
           call set "p=%%p:\=-%%"
@@ -172,6 +209,37 @@ internal sealed class FakeAnthropic : HttpMessageHandler
     public bool Offline { get; set; }
 
     public string Stream { get; set; } = Events("Hallo ", "API");
+
+    /// <summary>1.3.0: answers one after the other (tool rounds); when empty, <see cref="Stream"/>.</summary>
+    public Queue<string> Streams { get; } = new();
+
+    /// <summary>A streamed message that asks for one tool (maybe text first, then the tool use with its input in two pieces).</summary>
+    public static string ToolUse(string id, string name, string inputJson, string? textBefore = null)
+    {
+        var text = new StringBuilder("event: message_start\ndata: {\"type\":\"message_start\"}\n\n");
+        var index = 0;
+        if (textBefore is not null)
+        {
+            Data(text, new JsonObject { ["type"] = "content_block_start", ["index"] = 0, ["content_block"] = new JsonObject { ["type"] = "text", ["text"] = "" } });
+            Data(text, new JsonObject { ["type"] = "content_block_delta", ["index"] = 0, ["delta"] = new JsonObject { ["type"] = "text_delta", ["text"] = textBefore } });
+            Data(text, new JsonObject { ["type"] = "content_block_stop", ["index"] = 0 });
+            index = 1;
+        }
+
+        Data(text, new JsonObject { ["type"] = "content_block_start", ["index"] = index, ["content_block"] = new JsonObject { ["type"] = "tool_use", ["id"] = id, ["name"] = name, ["input"] = new JsonObject() } });
+        var half = inputJson.Length / 2;
+        foreach (var part in new[] { inputJson[..half], inputJson[half..] })
+        {
+            Data(text, new JsonObject { ["type"] = "content_block_delta", ["index"] = index, ["delta"] = new JsonObject { ["type"] = "input_json_delta", ["partial_json"] = part } });
+        }
+
+        Data(text, new JsonObject { ["type"] = "content_block_stop", ["index"] = index });
+        Data(text, new JsonObject { ["type"] = "message_delta", ["delta"] = new JsonObject { ["stop_reason"] = "tool_use" } });
+        Data(text, new JsonObject { ["type"] = "message_stop" });
+        return text.ToString();
+
+        static void Data(StringBuilder text, JsonObject data) => text.Append("data: ").Append(data.ToJsonString()).Append("\n\n");
+    }
 
     public string Models { get; set; } = """{"data":[{"id":"claude-opus-5-5","display_name":"Opus 5.5"},{"id":"claude-next-6","display_name":"Next 6"}]}""";
 
@@ -206,7 +274,13 @@ internal sealed class FakeAnthropic : HttpMessageHandler
             return new HttpResponseMessage(Status) { Content = new StringContent("""{"type":"error","error":{"type":"x"}}""") };
         }
 
-        var content = request.RequestUri!.AbsolutePath.EndsWith("/v1/models", StringComparison.Ordinal) ? Models : Stream;
+        var models = request.RequestUri!.AbsolutePath.EndsWith("/v1/models", StringComparison.Ordinal);
+        string content;
+        lock (Requests)
+        {
+            content = models ? Models : Streams.Count > 0 ? Streams.Dequeue() : Stream;
+        }
+
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(content, Encoding.UTF8, "text/event-stream") };
     }
 }

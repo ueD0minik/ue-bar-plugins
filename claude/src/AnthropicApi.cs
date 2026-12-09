@@ -36,13 +36,75 @@ internal sealed class AnthropicApi(HttpMessageHandler? handler = null, Uri? base
 
     public bool HasKey => !string.IsNullOrWhiteSpace(Key);
 
+    /// <summary>Rounds of "Claude asks for tools → results back" in one turn (1.3.0), then the answer has to come.</summary>
+    public const int MaxToolRounds = 12;
+
     public async Task RunAsync(ClaudeRequest request, Action<string> onText, CancellationToken cancellationToken)
     {
+        var body = Body(request);
+        var messages = (JsonArray)body["messages"]!;
+        var gotText = false;
+        for (var round = 0; ; round++)
+        {
+            if (round == MaxToolRounds && body.ContainsKey("tools"))
+            {
+                // Enough tools for one message: in the last round Claude may not use any, so the answer comes now.
+                body["tool_choice"] = new JsonObject { ["type"] = "none" };
+            }
+
+            var turn = await StreamAsync(body, onText, gotText, cancellationToken).ConfigureAwait(false);
+            gotText |= turn.GotText;
+            if (turn.StopReason != "tool_use" || turn.ToolUses.Count == 0 || request.Tools is not { } tools || round >= MaxToolRounds)
+            {
+                break;
+            }
+
+            // Claude asked for tools: the app checks, asks the user and runs them; the results go back as the next message.
+            messages.Add(new JsonObject { ["role"] = "assistant", ["content"] = turn.Content });
+            var results = new JsonArray();
+            foreach (var use in turn.ToolUses)
+            {
+                var result = await tools.CallAsync(use.Name, use.Input, cancellationToken).ConfigureAwait(false);
+                var content = new JsonArray { new JsonObject { ["type"] = "text", ["text"] = result.Text.Length > 0 ? result.Text : "(no text)" } };
+                foreach (var png in result.Images)
+                {
+                    content.Add(Image(png));
+                }
+
+                results.Add(new JsonObject
+                {
+                    ["type"] = "tool_result",
+                    ["tool_use_id"] = use.Id,
+                    ["content"] = content,
+                    ["is_error"] = result.IsError,
+                });
+            }
+
+            messages.Add(new JsonObject { ["role"] = "user", ["content"] = results });
+        }
+
+        if (!gotText)
+        {
+            throw new ClaudeException(ClaudeErrorKind.Other, T["Error_NoAnswer"]);
+        }
+    }
+
+    /// <summary>A tool Claude asked for in a streamed message.</summary>
+    internal sealed record ToolUse(string Id, string Name, JsonNode? Input);
+
+    /// <summary>What one streamed message brought: whether text came, why it stopped, its blocks and tool uses.</summary>
+    internal sealed record StreamedMessage(bool GotText, string? StopReason, JsonArray Content, IReadOnlyList<ToolUse> ToolUses);
+
+    /// <summary>Sends one request and reads the stream: text pieces go out at once; tool uses are collected.</summary>
+    private async Task<StreamedMessage> StreamAsync(JsonObject body, Action<string> onText, bool textBefore, CancellationToken cancellationToken)
+    {
         using var message = Request(HttpMethod.Post, "v1/messages");
-        message.Content = new StringContent(Body(request).ToJsonString(), Encoding.UTF8, "application/json");
+        message.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
         using var response = await SendAsync(message, cancellationToken).ConfigureAwait(false);
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var reader = new StreamReader(stream, Encoding.UTF8);
+        var blocks = new SortedDictionary<int, (JsonObject Block, StringBuilder Text, StringBuilder Json)>();
+        string? stopReason = null;
         var gotText = false;
         while (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
         {
@@ -61,29 +123,91 @@ internal sealed class AnthropicApi(HttpMessageHandler? handler = null, Uri? base
                 continue;
             }
 
+            var index = data?["index"] is JsonValue i && i.TryGetValue<int>(out var n) ? n : 0;
             switch (data?["type"]?.GetValue<string>())
             {
+                case "content_block_start" when data["content_block"] is JsonObject start:
+                    blocks[index] = ((JsonObject)start.DeepClone(), new StringBuilder(), new StringBuilder());
+                    break;
                 case "content_block_delta":
-                    var piece = Str(data["delta"]?["text"]);
-                    if (!string.IsNullOrEmpty(piece))
+                    var delta = data["delta"] as JsonObject;
+                    switch (Str(delta?["type"]))
                     {
-                        gotText = true;
-                        onText(piece);
+                        case "input_json_delta" when blocks.TryGetValue(index, out var tool):
+                            tool.Json.Append(Str(delta!["partial_json"]));
+                            break;
+                        default:
+                            var piece = Str(delta?["text"]);
+                            if (!string.IsNullOrEmpty(piece))
+                            {
+                                if (!gotText && textBefore)
+                                {
+                                    onText("\n\n"); // the answer goes on after tools – a new paragraph
+                                }
+
+                                gotText = true;
+                                onText(piece);
+                                if (blocks.TryGetValue(index, out var text))
+                                {
+                                    text.Text.Append(piece);
+                                }
+                            }
+
+                            break;
                     }
 
+                    break;
+                case "message_delta":
+                    stopReason = Str(data["delta"]?["stop_reason"]) ?? stopReason;
                     break;
                 case "error":
                     throw ErrorOf(data["error"]?["type"]?.GetValue<string>(), null);
                 case "message_stop":
-                    return;
+                    return Collect();
             }
         }
 
-        if (!gotText)
+        return Collect();
+
+        StreamedMessage Collect()
         {
-            throw new ClaudeException(ClaudeErrorKind.Other, T["Error_NoAnswer"]);
+            var content = new JsonArray();
+            var uses = new List<ToolUse>();
+            foreach (var (block, text, json) in blocks.Values)
+            {
+                switch (Str(block["type"]))
+                {
+                    case "text" when text.Length > 0:
+                        content.Add(new JsonObject { ["type"] = "text", ["text"] = text.ToString() });
+                        break;
+                    case "tool_use":
+                        JsonNode? input;
+                        try
+                        {
+                            input = json.Length > 0 ? JsonNode.Parse(json.ToString()) : new JsonObject();
+                        }
+                        catch (JsonException)
+                        {
+                            input = new JsonObject();
+                        }
+
+                        var id = Str(block["id"]) ?? "";
+                        var name = Str(block["name"]) ?? "";
+                        content.Add(new JsonObject { ["type"] = "tool_use", ["id"] = id, ["name"] = name, ["input"] = input?.DeepClone() ?? new JsonObject() });
+                        uses.Add(new ToolUse(id, name, input));
+                        break;
+                }
+            }
+
+            return new StreamedMessage(gotText, stopReason, content, uses);
         }
     }
+
+    private static JsonObject Image(byte[] png) => new()
+    {
+        ["type"] = "image",
+        ["source"] = new JsonObject { ["type"] = "base64", ["media_type"] = "image/png", ["data"] = Convert.ToBase64String(png) },
+    };
 
     /// <summary>The models the key may use (newest first, as the API lists them).</summary>
     public async Task<IReadOnlyList<ClaudeModel>> ListModelsAsync(CancellationToken cancellationToken)
@@ -154,7 +278,7 @@ internal sealed class AnthropicApi(HttpMessageHandler? handler = null, Uri? base
             }
         }
 
-        return new JsonObject
+        var body = new JsonObject
         {
             ["model"] = request.Model,
             ["max_tokens"] = MaxTokens,
@@ -162,6 +286,19 @@ internal sealed class AnthropicApi(HttpMessageHandler? handler = null, Uri? base
             ["stream"] = true,
             ["messages"] = messages,
         };
+        if (request.HasTools)
+        {
+            // 1.3.0: only the tools ue Bar allows for this turn, with their short descriptions.
+            var tools = new JsonArray();
+            foreach (var tool in request.Tools!.Tools)
+            {
+                tools.Add(new JsonObject { ["name"] = tool.Name, ["description"] = tool.Description, ["input_schema"] = tool.InputSchema.DeepClone() });
+            }
+
+            body["tools"] = tools;
+        }
+
+        return body;
     }
 
     private HttpRequestMessage Request(HttpMethod method, string path)

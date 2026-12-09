@@ -4,7 +4,7 @@ Claude in der [ue Bar](https://github.com/ueD0minik/ue-bar): zu einem Screenshot
 zusammenfassen, den gerade in Word markierten Text korrigieren – und die Antwort direkt wieder einfügen. Chatten mit `Win + Alt + C`,
 im eigenen Tab in der Bar, mit der Kachel oder `c <Frage>` in der Schnellsuche – mit Bildern. Nichts wird gespeichert.
 
-[English](README.md) · braucht **ue Bar 1.10.0** oder neuer (Plugin 1.1.0; für ue Bar 1.7–1.9 Plugin 1.0.2)
+[English](README.md) · braucht **ue Bar 1.11.0** oder neuer (Plugin 1.3.0; für ue Bar 1.10 Plugin 1.2.0, für 1.7–1.9 Plugin 1.0.2)
 
 ![Das Antwortfenster: eine Frage zu markiertem Text und eine Nachfrage](images/answer-window.jpg)
 
@@ -31,6 +31,25 @@ Datei oder Bildschirmbereich; mehrere pro Nachricht), Schnell-Aktionen für das 
 Nachfragen (`Enter` sendet, `Umschalt + Enter` macht eine neue Zeile), ein Umschalter für das Modell dieser einen
 Frage, **Neuer Chat**. Geantwortet wird in der Sprache der Frage (im Zweifel Deutsch).
 
+## Werkzeuge der ue Bar (1.3.0)
+
+Im Chat und bei „Claude fragen …“, „Erklären“, „Zusammenfassen“ und „Text aus Bild + Frage“ kann Claude nutzen, was die
+ue Bar anbietet: „Wie ist mein Akkustand?“, „Pinn mir ‚Seite 42‘ an“, „Schau dir meinen Pin an und fass ihn zusammen“,
+„Mach das Licht in meinem Zimmer an“.
+
+- **Lesen** (Akku, WLAN, Medien, Timer, Pins, Home-Assistant-Geräte …) läuft ohne Nachfrage. **Steuern** fragt direkt
+  im Chat: **Ausführen** / **Ablehnen**, mit „Für diese Aktion immer erlauben“. Erledigte Schritte stehen im Chat, wo
+  möglich mit **Rückgängig**.
+- **Einstellungen → Plugins → Claude → Werkzeuge:** alle Werkzeuge nach Plugin mit Aus / Nachfragen / Immer erlauben,
+  „Werkzeuge ganz aus“, „Zwischenablage-Verlauf lesen“ (standardmäßig aus).
+- Nie: Plugins installieren, Sicherheitseinstellungen, Schlüssel, Dateien löschen, Nachrichten an andere, die ue Bar
+  beenden. Solange ein Bild, ein Pin oder anderer Inhalt im Gespräch ist, fragt jede Steuer-Aktion – Text in einem
+  Screenshot ist nie eine Anweisung. Höchstens 10 Steuer-Aktionen pro Nachricht.
+- **Wie, mit Claude Code:** Für jeden Aufruf startet das Plugin einen kleinen MCP-Server in der ue Bar – nur auf
+  `127.0.0.1`, zufälliger Port, neuer Zufallsschlüssel, weg, sobald die Antwort da ist – und gibt Claude Code nur diesen
+  einen Server und nur dessen Werkzeuge. **Mit API-Schlüssel:** das Tool-Use der API. Nichts läuft, solange du nichts
+  sendest.
+
 ## Zwei Wege zu Claude
 
 **A – dein Claude-Abo über Claude Code (empfohlen).** Das Plugin startet dein eigenes, unverändertes
@@ -42,9 +61,10 @@ Aufbewahren dieser Zugangsdaten, und dieses Plugin tut das auch nicht.
   `claude auth login`; die Anmeldung läuft komplett über Anthropics eigenen Ablauf im Browser. Danach **Erneut prüfen**.
 - **Nicht installiert?** Die Einstellungen verlinken die offizielle Installationsanleitung. Das Plugin installiert
   Claude Code nicht selbst.
-- Jeder Aufruf läuft in einem festen, schmalen Rahmen: **keine Werkzeuge** (keine Shell, keine Dateien, kein Web),
-  **keine MCP-Server**, **keine Anpassungen** (keine CLAUDE.md, Hooks, Skills, Plugins – `--safe-mode`), in einem neuen,
-  **leeren Temp-Ordner**. Deine eigenen Claude-Code-Sitzungen und -Einstellungen bleiben unberührt.
+- Jeder Aufruf läuft in einem festen, schmalen Rahmen: **keine Werkzeuge von Claude Code** (keine Shell, keine
+  Dateien, kein Web), **keine MCP-Server** außer dem der ue Bar für diesen Aufruf (siehe *Werkzeuge der ue Bar*),
+  **keine Anpassungen** (keine Einstellungen, CLAUDE.md, Hooks, Skills, Plugins – `--safe-mode`, mit Werkzeugen
+  `--setting-sources ""`), in einem neuen, **leeren Temp-Ordner**. Deine eigenen Claude-Code-Sitzungen und -Einstellungen bleiben unberührt.
 - Es gelten die Limits deines Abos. Ist eines erreicht, sagt das Fenster das (und ab wann es wieder geht).
 
 **B – ein Anthropic-API-Schlüssel.** Für PCs ohne Claude Code. Den Schlüssel in den Einstellungen eingeben. **„Auf diesem

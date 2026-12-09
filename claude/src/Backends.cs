@@ -11,7 +11,13 @@ internal sealed record ClaudeMessage(bool FromUser, string Text)
 }
 
 /// <summary>What is sent: model, instructions and the conversation (memory only).</summary>
-internal sealed record ClaudeRequest(string Model, string System, IReadOnlyList<ClaudeMessage> Messages);
+internal sealed record ClaudeRequest(string Model, string System, IReadOnlyList<ClaudeMessage> Messages)
+{
+    /// <summary>1.3.0: the tools ue Bar allows for this turn (null or empty: none).</summary>
+    public UeBar.Sdk.IAgentToolSession? Tools { get; init; }
+
+    public bool HasTools => Tools is { Tools.Count: > 0 };
+}
 
 /// <summary>Why a call did not work – each kind has its own, understandable message.</summary>
 internal enum ClaudeErrorKind

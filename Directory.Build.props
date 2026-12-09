@@ -13,8 +13,8 @@
     <Copyright>Copyright (C) 2026 Dominik Poschinger</Copyright>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <!-- Version of the ue Bar plugin SDK all plugins here are built against (package from the ue-bar release) -->
-    <UeBarSdkVersion>1.9.0</UeBarSdkVersion>
+    <UeBarSdkVersion>1.10.0</UeBarSdkVersion>
     <!-- The ue-bar release that carries this SDK package -->
-    <UeBarRelease>v1.10.0</UeBarRelease>
+    <UeBarRelease>v1.11.0</UeBarRelease>
   </PropertyGroup>
 </Project>
