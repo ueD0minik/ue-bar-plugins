@@ -48,6 +48,41 @@ In the chat and in "Ask …", "Explain", "Summarize" and "Text from image + ques
   random port, a new random key, gone when the answer is there – and gives Claude Code only this one server and only its
   tools. **With the API key:** the tool use of the API. Nothing runs while you do not send.
 
+## Time, planned actions and screenshots (1.4.0, ue Bar 1.12.0)
+
+- **Claude knows the time:** every request carries date, time and time zone of your PC ("Now it is Friday, 11 December
+  2026, 14:32 (Europe/Vienna) …"), so "in 10 minutes" or "at 6 pm" mean something. This part works with ue Bar 1.11.0
+  too.
+- **Wait:** for short sequences – "turn the Wi-Fi on and off again after 5 seconds" – Claude pauses inside its answer
+  (at most 60 s); the chat shows "⏳ 5 s".
+- **Planned actions:** "turn the light on and off again in 2 minutes", "my monitor off at 18:00" (at most 24 h ahead).
+  You get **one** question for the whole plan with every step and its time ("Plan: light on – now, light off – in
+  2 min"). After that it runs without asking again – even when the chat is closed.
+  - **Where they are:** each planned step is a timer of the Timer plugin, named like "Light off (Claude)", with the time
+    left – in the timer tile and the timer list.
+  - **Cancel:** **Stop** on that timer. Switching the tool off in Settings → Tools also stops it from running.
+  - Afterwards a short notification ("Light off – done (planned by Claude)"), errors likewise. At most 10 planned
+    actions at a time. **Closing ue Bar drops them** (nothing is saved); the next start says so once.
+  - Needs the Timer plugin to be on.
+- **Screenshots by Claude:** "take a screenshot of my screen and pin it", "screenshot of the active window – what does it
+  say?". A monitor (the one with the mouse, or "monitor 2"), the active window, a window by title or a region – without
+  you picking. It **asks first** (you can choose "Always allow" for it). ue Bar is never on the picture; "Hide from
+  screen captures" stays on.
+- **Image IDs:** every image in the conversation – Claude's screenshots and the images you attach – gets an ID like
+  `img1`, only in memory and only for this conversation. So "pin that", "copy it", "save it" (to your screenshot folder,
+  only when you say so) and "what does it say" (Windows OCR) work on any of them. Pin, copy and save ask like every
+  control action. A new chat forgets the IDs.
+
+## Skills (1.4.0, Claude Code only)
+
+Your own skills (`.claude\skills`) and the skills and plugins Claude Code syncs from claude.ai can be used here too –
+**only the ones you tick** under Settings → Plugins → Claude → **Skills** (default: none; **Refresh list** reads them
+again). ue Bar reads only their names and descriptions for the list. For a call it copies just the ticked skill folders
+into the call's temporary folder and lets Claude Code load only those: **hooks, MCP servers, plugins, CLAUDE.md, your
+other skills and Claude Code's built-in skills stay off**, and Claude may only read the files of the ticked skills.
+Skills give knowledge and instructions – **programs or scripts of a skill do not run here**. Your normal Claude Code
+settings are not changed. With an API key (way B) there are no skills.
+
 ## Two ways to Claude
 
 **A – your Claude subscription through Claude Code (recommended).** The plugin starts your own, unchanged
@@ -91,6 +126,8 @@ offers; "Own model" takes any model name.
 - No history. The log names action, way, model, duration and errors – never content, never the key.
 - Claude Code writes **no session files** for these calls (`--no-session-persistence`); should one still appear for the
   call's temporary folder, it is deleted right away. Images go as content of the message – there is no image file.
+  The copies of ticked skills live only in that temporary folder and go with it; the settings keep only which skills are
+  ticked.
 - **Honestly:** locally nothing is kept. What Anthropic keeps on its servers follows your account or API terms and the
   privacy settings of your Claude account.
 

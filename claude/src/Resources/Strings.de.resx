@@ -351,4 +351,37 @@
   <data name="Settings_KindFiles" xml:space="preserve">
     <value>Dateien</value>
   </data>
+  <data name="Settings_Skills" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="Settings_Skills_Hint" xml:space="preserve">
+    <value>Skills liefern Wissen und Anleitungen; Programme aus Skills laufen hier nicht. Geladen werden nur die Skills, die du anhakst – über Claude Code, im Chat und bei Fragen. Die Liste kommt von Claude Code auf diesem PC: deine eigenen Skills (.claude\skills) und die Skills und Plugins, die Claude Code von claude.ai synchronisiert. ue Bar liest nur Namen und Beschreibungen; Hooks, MCP-Server und Plugins von Claude Code bleiben aus.</value>
+  </data>
+  <data name="Settings_SkillsChoose" xml:space="preserve">
+    <value>Diese Skills verwenden</value>
+  </data>
+  <data name="Settings_SkillsChoose_Hint" xml:space="preserve">
+    <value>Standard: keiner. Jeder angehakte Skill macht den Start einer Antwort etwas langsamer.</value>
+  </data>
+  <data name="Settings_SkillsNone" xml:space="preserve">
+    <value>Claude Code hat auf diesem PC keine Skills (oder noch nicht synchronisiert).</value>
+  </data>
+  <data name="Settings_SkillsRefresh" xml:space="preserve">
+    <value>Liste aktualisieren</value>
+  </data>
+  <data name="Settings_SkillsRefreshed" xml:space="preserve">
+    <value>{0} Skills gefunden. Seite kurz verlassen und wieder öffnen, um die neue Liste zu sehen.</value>
+  </data>
+  <data name="Settings_SkillsApi" xml:space="preserve">
+    <value>Skills gibt es nur über Claude Code (Weg A). Mit einem API-Schlüssel (Weg B) lädt ue Bar keine Skills.</value>
+  </data>
+  <data name="Skills_Local" xml:space="preserve">
+    <value>eigener</value>
+  </data>
+  <data name="Skills_ClaudeAi" xml:space="preserve">
+    <value>claude.ai</value>
+  </data>
+  <data name="Skills_Plugin" xml:space="preserve">
+    <value>claude.ai-Plugin {0}</value>
+  </data>
 </root>

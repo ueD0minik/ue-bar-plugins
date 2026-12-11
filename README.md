@@ -8,7 +8,7 @@ its own releases (tags like `claude-v1.0.0`).
 
 | Plugin | What it does | Latest |
 |---|---|---|
-| [Claude](claude/README.md) | Claude in the bar: chat with images (`Win + Alt + C`, own tab), `c <question>`, actions for screenshots, the clipboard history, pins and marked text (ask, summarize, explain, translate, correct), tools of ue Bar with your OK (1.3.0). With your Claude subscription through Claude Code, or an API key. Nothing is stored. | [releases](https://github.com/ueD0minik/ue-bar-plugins/releases) |
+| [Claude](claude/README.md) | Claude in the bar: chat with images (`Win + Alt + C`, own tab), `c <question>`, actions for screenshots, the clipboard history, pins and marked text (ask, summarize, explain, translate, correct), tools of ue Bar with your OK (1.3.0), a sense of time, planned actions, own screenshots and selectable skills (1.4.0). With your Claude subscription through Claude Code, or an API key. Nothing is stored. | [releases](https://github.com/ueD0minik/ue-bar-plugins/releases) |
 
 ## Install a plugin
 
@@ -34,7 +34,7 @@ Each plugin needs the ue Bar version named in its README (the plugin interface v
 `SHA256SUMS` lists the SHA-256 of every file of the release. In PowerShell:
 
 ```powershell
-Get-FileHash .\ueBar-plugin-claude-1.3.0.zip -Algorithm SHA256
+Get-FileHash .\ueBar-plugin-claude-1.4.0.zip -Algorithm SHA256
 ```
 
 The hash must match the line for that file in `SHA256SUMS` (upper/lower case does not matter).

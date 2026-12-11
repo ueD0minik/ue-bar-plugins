@@ -95,6 +95,12 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
     /// <summary>Arguments of the last call (tests check the rights frame).</summary>
     internal IReadOnlyList<string>? LastArguments { get; private set; }
 
+    /// <summary>Tests: every line Claude Code writes (e.g. its "init" line with the loaded skills, plugins and MCP servers).</summary>
+    internal Action<string>? RawLine { get; init; }
+
+    /// <summary>Skills copied for the last call (tests).</summary>
+    internal IReadOnlyList<string> LastSkills { get; private set; } = [];
+
     /// <summary>Tool calls through the MCP server in the last call (tests).</summary>
     internal int LastToolCalls { get; private set; }
 
@@ -161,6 +167,90 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
         "--system-prompt", system,
     ];
 
+    /// <summary>Name of the settings file of a call with skills (in the temporary folder).</summary>
+    public const string SkillSettingsFile = "uebar-settings.json";
+
+    /// <summary>
+    /// Skills that come with Claude Code itself and stay even with <c>CLAUDE_CODE_DISABLE_BUNDLED_SKILLS</c> (2.1.318) –
+    /// switched off with <c>skillOverrides</c>; the allow list lets only the ticked skills run anyway.
+    /// </summary>
+    internal static readonly string[] BuiltInSkills = ["design", "doctor", "plugin-authoring"];
+
+    /// <summary>
+    /// Environment of every call (1.4.0): no CLAUDE.md and no auto memory; with skills also none of Claude Code's own
+    /// bundled skills – only the ticked ones.
+    /// </summary>
+    internal static Dictionary<string, string> CallEnvironment(bool skills)
+    {
+        var environment = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1",
+            ["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1",
+        };
+        if (skills)
+        {
+            environment["CLAUDE_CODE_DISABLE_BUNDLED_SKILLS"] = "1";
+            environment["CLAUDE_CODE_DISABLE_CLAUDE_API_SKILL"] = "1";
+        }
+
+        return environment;
+    }
+
+    /// <summary>The settings of a call with skills: no hooks, no shell commands in skills, Claude Code's own skills off.</summary>
+    internal static string SkillSettings(IReadOnlyCollection<string> chosen)
+    {
+        var overrides = new JsonObject();
+        foreach (var name in BuiltInSkills.Where(b => !chosen.Contains(b, StringComparer.OrdinalIgnoreCase)))
+        {
+            overrides[name] = "off";
+        }
+
+        return new JsonObject
+        {
+            ["disableAllHooks"] = true,
+            ["disableSkillShellExecution"] = true,
+            ["enableAllProjectMcpServers"] = false,
+            ["skillOverrides"] = overrides,
+        }.ToJsonString();
+    }
+
+    /// <summary>
+    /// The command line of a call with skills (1.4.0): the project – the temporary folder with the ticked skills – is
+    /// the only settings source (<c>--setting-sources project</c>), so none of the user's settings, hooks, MCP servers,
+    /// plugins or other skills load. Tools: only "Skill" and "Read" (the skills' own files) and, with tools, the MCP server
+    /// of ue Bar; <c>--permission-mode dontAsk</c> refuses everything that is not allowed here (no Bash: programs of a
+    /// skill do not run).
+    /// </summary>
+    public static IReadOnlyList<string> ArgumentsWithSkills(string model, string system, string settingsFile, IReadOnlyList<string> skills, string? mcpConfig)
+    {
+        var allowed = skills.Select(s => $"Skill({s})").Append("Read(./.claude/skills/**)").ToList();
+        if (mcpConfig is not null)
+        {
+            allowed.Add("mcp__" + McpToolServer.ServerName);
+        }
+
+        var arguments = new List<string>
+        {
+            "-p",
+            "--input-format", "stream-json",
+            "--output-format", "stream-json",
+            "--verbose",
+            "--include-partial-messages",
+            "--no-session-persistence",
+            "--tools", "Skill,Read",
+            "--permission-mode", "dontAsk",
+            "--allowedTools", string.Join(',', allowed),
+            "--strict-mcp-config",
+        };
+        if (mcpConfig is not null)
+        {
+            arguments.AddRange(["--mcp-config", mcpConfig]);
+        }
+
+        arguments.AddRange(["--setting-sources", "project", "--settings", settingsFile, "--model", model, "--system-prompt", system]);
+        return arguments;
+    }
+
     /// <summary>The command line of one call – fixed and narrow; only the model changes.</summary>
     public static IReadOnlyList<string> Arguments(string model, string system) =>
     [
@@ -196,27 +286,42 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
         try
         {
             IReadOnlyList<string> arguments;
-            Dictionary<string, string>? environment = null;
+            string? config = null;
+
+            // 1.4.0: the ticked skills, copied for this call only (deleted with the folder).
+            var skills = request.Skills.Count > 0 ? ClaudeSkills.CopyTo(work, request.Skills) : [];
+            var environment = CallEnvironment(skills.Count > 0);
             if (request.HasTools)
             {
                 // The server lives exactly as long as this call; its address and one-time token go into a file of the
                 // temporary folder (a cmd.exe line would lose the quotes of inline JSON).
                 server = McpToolServer.Start(request.Tools!, cancellationToken);
-                var config = Path.Combine(work, McpConfigFile);
+                config = Path.Combine(work, McpConfigFile);
                 await File.WriteAllTextAsync(config, server.ConfigJson(), cancellationToken).ConfigureAwait(false);
-                arguments = ArgumentsWithTools(request.Model, OneLine(request.System), config);
                 var ms = ((long)ToolTimeout.TotalMilliseconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                environment = new() { ["MCP_TOOL_TIMEOUT"] = ms, ["MCP_TIMEOUT"] = "30000" };
+                environment["MCP_TOOL_TIMEOUT"] = ms;
+                environment["MCP_TIMEOUT"] = "30000";
+            }
+
+            if (skills.Count > 0)
+            {
+                var settings = Path.Combine(work, SkillSettingsFile);
+                var allowedNames = skills.Concat(request.Skills.Select(s => s.Name)).Distinct(StringComparer.Ordinal).ToList();
+                await File.WriteAllTextAsync(settings, SkillSettings(allowedNames), cancellationToken).ConfigureAwait(false);
+                arguments = ArgumentsWithSkills(request.Model, OneLine(request.System), settings, allowedNames, config);
             }
             else
             {
-                arguments = Arguments(request.Model, OneLine(request.System));
+                arguments = config is not null ? ArgumentsWithTools(request.Model, OneLine(request.System), config) : Arguments(request.Model, OneLine(request.System));
             }
+
+            LastSkills = skills;
 
             LastArguments = arguments;
             var input = Input(request);
             var parser = new StreamParser(onText);
-            var result = await RunAsync(exe, arguments, work, input, parser.OnLine, cancellationToken, environment).ConfigureAwait(false);
+            Action<string> onLine = RawLine is { } raw ? line => { raw(line); parser.OnLine(line); } : parser.OnLine;
+            var result = await RunAsync(exe, arguments, work, input, onLine, cancellationToken, environment).ConfigureAwait(false);
             parser.Finish(result.ExitCode, result.Error);
             LastToolCalls = server?.Calls ?? 0;
         }

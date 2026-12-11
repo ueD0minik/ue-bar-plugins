@@ -50,6 +50,44 @@ ue Bar anbietet: „Wie ist mein Akkustand?“, „Pinn mir ‚Seite 42‘ an“
   einen Server und nur dessen Werkzeuge. **Mit API-Schlüssel:** das Tool-Use der API. Nichts läuft, solange du nichts
   sendest.
 
+## Uhrzeit, geplante Aktionen und Screenshots (1.4.0, ue Bar 1.12.0)
+
+- **Claude kennt die Uhrzeit:** Jede Anfrage enthält Datum, Uhrzeit und Zeitzone deines PCs („Now it is Friday,
+  11 December 2026, 14:32 (Europe/Vienna) …“), damit „in 10 Minuten“ oder „um 18 Uhr“ etwas bedeuten. Das geht auch mit
+  ue Bar 1.11.0.
+- **Warten:** Für kurze Folgen – „Mach das WLAN an und nach 5 Sekunden wieder aus“ – pausiert Claude in seiner Antwort
+  (höchstens 60 s); im Chat steht „⏳ 5 s“.
+- **Geplante Aktionen:** „Mach das Licht an und in 2 Minuten wieder aus“, „um 18 Uhr meinen Monitor aus“ (höchstens
+  24 h im Voraus). Du bekommst **eine** Frage für den ganzen Plan mit allen Schritten und Zeiten („Plan: Licht an –
+  jetzt, Licht aus – in 2 min“). Danach läuft es ohne erneute Frage – auch wenn der Chat inzwischen zu ist.
+  - **Wo sie stehen:** Jeder geplante Schritt ist ein Timer des Timer-Plugins mit einem Namen wie „Licht aus (Claude)“
+    und der Restzeit – in der Timer-Kachel und der Timer-Liste.
+  - **Abbrechen:** **Abbrechen** bei diesem Timer. Schaltest du das Werkzeug unter Einstellungen → Werkzeuge aus, läuft
+    es ebenfalls nicht.
+  - Danach eine kurze Meldung („Licht aus – erledigt (von Claude geplant)“), Fehler ebenso. Höchstens 10 geplante
+    Aktionen gleichzeitig. **Beim Beenden der ue Bar verfallen sie** (nichts wird gespeichert); der nächste Start sagt
+    es einmal.
+  - Braucht das eingeschaltete Timer-Plugin.
+- **Screenshots durch Claude:** „Mach einen Screenshot von meinem Bildschirm und pinn ihn an“, „Screenshot vom aktiven
+  Fenster – was steht drauf?“. Ein Monitor (der mit der Maus, oder „Monitor 2“), das aktive Fenster, ein Fenster nach
+  Titel oder ein Bereich – ohne dass du auswählst. Es **fragt vorher** („Immer erlauben“ ist wählbar). Die ue Bar ist nie
+  auf dem Bild; „Vor Bildschirmaufnahmen verbergen“ bleibt an.
+- **Bild-IDs:** Jedes Bild im Gespräch – Claudes Screenshots und deine angehängten Bilder – bekommt eine ID wie `img1`,
+  nur im Arbeitsspeicher und nur für dieses Gespräch. Damit gehen „pinn das an“, „kopier es“, „speicher es“ (in deinen
+  Screenshot-Ordner, nur wenn du es sagst) und „was steht da“ (Windows-OCR) mit jedem davon. Anpinnen, Kopieren und
+  Speichern fragen wie jede Steuer-Aktion. Ein neuer Chat vergisst die IDs.
+
+## Skills (1.4.0, nur Claude Code)
+
+Deine eigenen Skills (`.claude\skills`) und die Skills und Plugins, die Claude Code von claude.ai synchronisiert, lassen
+sich auch hier nutzen – **nur die, die du anhakst**, unter Einstellungen → Plugins → Claude → **Skills** (Standard: keiner;
+**Liste aktualisieren** liest neu). Für die Liste liest die ue Bar nur Namen und Beschreibungen. Für einen Aufruf kopiert
+sie nur die angehakten Skill-Ordner in den Temp-Ordner des Aufrufs und lässt Claude Code nur diese laden: **Hooks,
+MCP-Server, Plugins, CLAUDE.md, deine übrigen Skills und die eingebauten Skills von Claude Code bleiben aus**, und Claude
+darf nur die Dateien der angehakten Skills lesen. Skills liefern Wissen und Anleitungen – **Programme oder Skripte aus
+Skills laufen hier nicht**. Deine normalen Claude-Code-Einstellungen bleiben unverändert. Mit API-Schlüssel (Weg B) gibt
+es keine Skills.
+
 ## Zwei Wege zu Claude
 
 **A – dein Claude-Abo über Claude Code (empfohlen).** Das Plugin startet dein eigenes, unverändertes
@@ -93,7 +131,8 @@ API anbietet; „Eigenes Modell“ nimmt jeden Modellnamen.
 - Kein Verlauf. Das Log nennt Aktion, Weg, Modell, Dauer und Fehler – nie Inhalte, nie den Schlüssel.
 - Claude Code schreibt für diese Aufrufe **keine Sitzungsdateien** (`--no-session-persistence`); sollte für den
   Temp-Ordner des Aufrufs doch eine entstehen, wird sie sofort gelöscht. Bilder gehen als Inhalt der Nachricht mit – es
-  gibt keine Bilddatei.
+  gibt keine Bilddatei. Die Kopien angehakter Skills liegen nur in diesem Temp-Ordner und verschwinden mit ihm; in den
+  Einstellungen steht nur, welche Skills angehakt sind.
 - **Ehrlich:** Lokal wird nichts aufbewahrt. Was Anthropic auf seinen Servern aufbewahrt, richtet sich nach deinen
   Konto- bzw. API-Bedingungen und den Datenschutz-Einstellungen deines Claude-Kontos.
 

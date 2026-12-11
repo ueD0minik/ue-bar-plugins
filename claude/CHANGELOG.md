@@ -1,5 +1,23 @@
 # Changelog – Claude plugin
 
+## 1.4.0
+
+Runs with ue Bar 1.11.0 or newer (plugin interface 1.10); waiting, planned actions, screenshots without picking and image
+IDs come from **ue Bar 1.12.0**.
+
+- **A sense of time:** every request carries date, time and time zone of the PC, so "in 10 minutes" and "at 6 pm" work.
+- **Wait and plan** (tools of ue Bar 1.12.0): short pauses inside an answer (up to 60 s, "⏳ 5 s") and actions planned
+  for later – one question for the whole plan, each planned step a timer "… (Claude)" with **Stop** in the timer tile, a
+  notification when it ran. Planned actions expire when ue Bar ends.
+- **Screenshots by Claude** without picking (monitor, active window, window by title, region; asks first) and **image
+  IDs** for every image of the conversation – also the ones you attach – to pin, copy, save or read them.
+- **Skills (Claude Code only):** Settings → Claude → **Skills** lists your own skills and the ones Claude Code syncs from
+  claude.ai (names and descriptions only), each with a checkbox – default none, **Refresh list**. Only the ticked skills
+  are loaded, copied into the call's temporary folder; hooks, MCP servers, plugins, CLAUDE.md, the other skills and
+  Claude Code's built-in skills stay off, and Claude may read only the files of the ticked skills. Scripts of skills do
+  not run. Your Claude Code settings are not changed. Way B (API): no skills, with a note in the settings.
+- Claude Code: CLAUDE.md files and the auto memory are switched off for every call as well.
+
 ## 1.3.0
 
 Needs ue Bar 1.11.0 or newer (plugin interface 1.10).

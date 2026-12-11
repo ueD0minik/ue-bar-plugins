@@ -17,6 +17,9 @@ internal sealed record ClaudeRequest(string Model, string System, IReadOnlyList<
     public UeBar.Sdk.IAgentToolSession? Tools { get; init; }
 
     public bool HasTools => Tools is { Tools.Count: > 0 };
+
+    /// <summary>1.4.0: the skills ticked in the settings (Claude Code only; empty: none).</summary>
+    public IReadOnlyList<ClaudeSkill> Skills { get; init; } = [];
 }
 
 /// <summary>Why a call did not work – each kind has its own, understandable message.</summary>

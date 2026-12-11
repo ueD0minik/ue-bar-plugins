@@ -351,4 +351,37 @@
   <data name="Settings_KindFiles" xml:space="preserve">
     <value>Files</value>
   </data>
+  <data name="Settings_Skills" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="Settings_Skills_Hint" xml:space="preserve">
+    <value>Skills provide knowledge and instructions; programs from skills do not run here. Only the skills you tick are loaded – through Claude Code, in the chat and for questions. The list comes from Claude Code on this PC: your own skills (.claude\skills) and the skills and plugins Claude Code synchronizes from claude.ai. ue Bar only reads their names and descriptions; hooks, MCP servers and plugins of Claude Code stay off.</value>
+  </data>
+  <data name="Settings_SkillsChoose" xml:space="preserve">
+    <value>Use these skills</value>
+  </data>
+  <data name="Settings_SkillsChoose_Hint" xml:space="preserve">
+    <value>Default: none. Each ticked skill makes the start of an answer a little slower.</value>
+  </data>
+  <data name="Settings_SkillsNone" xml:space="preserve">
+    <value>Claude Code has no skills on this PC (or Claude Code has not synchronized them yet).</value>
+  </data>
+  <data name="Settings_SkillsRefresh" xml:space="preserve">
+    <value>Refresh list</value>
+  </data>
+  <data name="Settings_SkillsRefreshed" xml:space="preserve">
+    <value>{0} skills found. Leave this page and open it again to see the new list.</value>
+  </data>
+  <data name="Settings_SkillsApi" xml:space="preserve">
+    <value>Skills work only through Claude Code (way A). With an API key (way B) ue Bar loads no skills.</value>
+  </data>
+  <data name="Skills_Local" xml:space="preserve">
+    <value>own</value>
+  </data>
+  <data name="Skills_ClaudeAi" xml:space="preserve">
+    <value>claude.ai</value>
+  </data>
+  <data name="Skills_Plugin" xml:space="preserve">
+    <value>claude.ai plugin {0}</value>
+  </data>
 </root>

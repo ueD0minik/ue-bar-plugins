@@ -59,6 +59,54 @@ internal static class Prompts
     public static string SystemFor(IAgentToolSession? tools) =>
         tools is { Tools.Count: > 0 } ? SystemWithTools + " " + tools.Instructions : System;
 
+    /// <summary>
+    /// 1.4.0 (P3-5): the system prompt with the date, time and time zone of the PC – every request (the model has no
+    /// clock); with ticked skills (Claude Code) also what they can do here.
+    /// </summary>
+    public static string SystemFor(IAgentToolSession? tools, DateTimeOffset now, TimeZoneInfo zone, bool skills = false) =>
+        SystemFor(tools) + " " + TimeLine(now, zone) + (skills ? " " + SkillsLine : "");
+
+    public const string SkillsLine =
+        "You can use the skills you were given (knowledge and instructions; read their own files if they say so). "
+        + "Programs or scripts of a skill cannot run here – say so if a skill needs that.";
+
+    /// <summary>"Now: Thursday, 11 December 2026, 14:32 (Europe/Vienna, UTC+01:00)."</summary>
+    public static string TimeLine(DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var local = TimeZoneInfo.ConvertTime(now, zone);
+        var offset = local.Offset;
+        var sign = offset < TimeSpan.Zero ? "-" : "+";
+        var utc = $"UTC{sign}{Math.Abs(offset.Hours):00}:{Math.Abs(offset.Minutes):00}";
+        var date = local.ToString("dddd, d MMMM yyyy, HH:mm", global::System.Globalization.CultureInfo.InvariantCulture);
+        return $"Now it is {date} ({ZoneName(zone)}, {utc}) on the user's PC. Use this for questions about date and time.";
+    }
+
+    /// <summary>The IANA name of the zone where Windows knows one ("Europe/Vienna" with the region AT), else its own ID.</summary>
+    internal static string ZoneName(TimeZoneInfo zone, string? region = null)
+    {
+        if (zone.HasIanaId)
+        {
+            return zone.Id;
+        }
+
+        region ??= TryRegion();
+        return region is not null && TimeZoneInfo.TryConvertWindowsIdToIanaId(zone.Id, region, out var regional) ? regional
+            : TimeZoneInfo.TryConvertWindowsIdToIanaId(zone.Id, out var iana) ? iana
+            : zone.Id;
+    }
+
+    private static string? TryRegion()
+    {
+        try
+        {
+            return global::System.Globalization.RegionInfo.CurrentRegion.TwoLetterISORegionName;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
     public const string TextAnswerInstruction =
         "The text contains one or more questions or tasks. Answer them. Output only the answers, as short as possible: "
         + "for a multiple-choice question the correct option, for a calculation the result with its unit. Do not repeat "
@@ -69,7 +117,8 @@ internal static class Prompts
         + "for a multiple-choice question the correct option, for a calculation the result with its unit. Do not repeat "
         + "the question, no explanation, no introduction. Several questions: numbered, in the order they appear in the image.";
 
-    public static ClaudeRequest Build(ContentActionRequest request, string model, IReadOnlyList<ActionSetting>? actions = null, IAgentToolSession? tools = null)
+    public static ClaudeRequest Build(ContentActionRequest request, string model, IReadOnlyList<ActionSetting>? actions = null, IAgentToolSession? tools = null,
+        DateTimeOffset? now = null, TimeZoneInfo? zone = null, IReadOnlyList<ClaudeSkill>? skills = null)
     {
         var messages = new List<ClaudeMessage>();
         for (var i = 0; i < request.History.Count; i++)
@@ -83,7 +132,9 @@ internal static class Prompts
         var current = request.History.Count == 0 ? request.Content : request.Attachments;
         messages.Add(UserMessage(request.ActionId, current, request.Question, actions));
         var withTools = tools is { Tools.Count: > 0 } ? tools : null;
-        return new ClaudeRequest(model, SystemFor(withTools), messages) { Tools = withTools };
+        var withSkills = skills ?? [];
+        var system = SystemFor(withTools, now ?? DateTimeOffset.Now, zone ?? TimeZoneInfo.Local, withSkills.Count > 0);
+        return new ClaudeRequest(model, system, messages) { Tools = withTools, Skills = withSkills };
     }
 
     private static ClaudeMessage UserMessage(string actionId, ContentItem? content, string? question, IReadOnlyList<ActionSetting>? actions) =>

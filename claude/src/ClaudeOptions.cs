@@ -38,6 +38,11 @@ internal sealed record ClaudeOptions(
     /// <summary>1.2.0: the default value of the list "Actions" (built-in actions; while it was never saved also the old own actions).</summary>
     public string ActionsDefault { get; init; } = "";
 
+    /// <summary>1.4.0: IDs of the ticked skills (<see cref="ClaudeSkill.Id"/>) – default none.</summary>
+    public IReadOnlyList<string> Skills { get; init; } = [];
+
+    public const string SkillsKey = "skills";
+
     public const string WayKey = "way";
     public const string ChatModelKey = "modelChat";
     public const string QuickModelKey = "modelQuick";
@@ -71,6 +76,7 @@ internal sealed record ClaudeOptions(
             ClaudeActionList.From(values))
         {
             ActionsDefault = ClaudeActionList.DefaultValue(values),
+            Skills = (values.GetString(SkillsKey) ?? "").Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
         };
     }
 
@@ -87,7 +93,7 @@ internal sealed record ClaudeOptions(
     }
 
     /// <summary>The fields of the settings page; <paramref name="apiModels"/> = what the API offers (with a key), <paramref name="status"/> = line about Claude Code.</summary>
-    public static IReadOnlyList<SettingField> Fields(IReadOnlyList<ClaudeModel> apiModels, string status, bool claudeCodeInstalled, string? actionsDefault = null)
+    public static IReadOnlyList<SettingField> Fields(IReadOnlyList<ClaudeModel> apiModels, string status, bool claudeCodeInstalled, string? actionsDefault = null, IReadOnlyList<ClaudeSkill>? skills = null)
     {
         var models = new List<SettingChoice> { new(Automatic, T["Settings_ModelAuto"]) };
         foreach (var model in ClaudeModels.Known.Concat(apiModels).DistinctBy(m => m.Id, StringComparer.OrdinalIgnoreCase))
@@ -148,7 +154,41 @@ internal sealed record ClaudeOptions(
                     },
                 ],
             },
+            .. SkillFields(skills ?? []),
             new("privacyInfo", T["Settings_Privacy"], SettingFieldKind.Info, Description: T["Settings_Privacy_Hint"]),
         ];
+    }
+
+    /// <summary>1.4.0 (P3-5): "Skills" – the list of Claude Code (way A only), each with a switch; default none.</summary>
+    private static IEnumerable<SettingField> SkillFields(IReadOnlyList<ClaudeSkill> skills)
+    {
+        yield return new("skillsInfo", T["Settings_Skills"], SettingFieldKind.Info, Description: T["Settings_Skills_Hint"]) { ShowWhen = "way=auto|claudecode" };
+        if (skills.Count > 0)
+        {
+            yield return new(SkillsKey, T["Settings_SkillsChoose"], SettingFieldKind.MultiChoice, "", T["Settings_SkillsChoose_Hint"],
+                [.. skills.Select(s => new SettingChoice(s.Id, SkillLabel(s)))])
+            {
+                ShowWhen = "way=auto|claudecode",
+            };
+        }
+        else
+        {
+            yield return new("skillsNone", "", SettingFieldKind.Info, Description: T["Settings_SkillsNone"]) { ShowWhen = "way=auto|claudecode" };
+        }
+
+        yield return new("refreshSkills", "", SettingFieldKind.Button) { ButtonText = T["Settings_SkillsRefresh"], ShowWhen = "way=auto|claudecode" };
+        yield return new("skillsApi", T["Settings_Skills"], SettingFieldKind.Info, Description: T["Settings_SkillsApi"]) { ShowWhen = "way=api" };
+    }
+
+    internal static string SkillLabel(ClaudeSkill skill)
+    {
+        var source = skill.Source switch
+        {
+            SkillSource.ClaudeAi => T["Skills_ClaudeAi"],
+            SkillSource.ClaudeAiPlugin => T.Format("Skills_Plugin", skill.Plugin ?? "?"),
+            _ => T["Skills_Local"],
+        };
+        var description = skill.Description.Length > 160 ? skill.Description[..157] + "…" : skill.Description;
+        return description.Length > 0 ? $"{skill.Name} ({source}) – {description}" : $"{skill.Name} ({source})";
     }
 }

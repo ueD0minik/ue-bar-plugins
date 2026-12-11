@@ -173,7 +173,36 @@ public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings,
     // ------------------------------------------------------------------ settings
 
     public IReadOnlyList<SettingField> SettingFields =>
-        ClaudeOptions.Fields(_apiModels, StatusLine(), _status is { Installed: true }, Options.ActionsDefault);
+        ClaudeOptions.Fields(_apiModels, StatusLine(), _status is { Installed: true }, Options.ActionsDefault, Skills(refreshAfter: TimeSpan.FromSeconds(30)));
+
+    // ------------------------------------------------------------------ skills (1.4.0)
+
+    private IReadOnlyList<ClaudeSkill> _skills = [];
+    private DateTimeOffset _skillsRead = DateTimeOffset.MinValue;
+
+    /// <summary>Tests: where Claude Code's folder is (default: <see cref="ClaudeSkills.ConfigRoot"/>).</summary>
+    internal string? SkillRoot { get; init; }
+
+    /// <summary>The skills of Claude Code – read again when the list is older than <paramref name="refreshAfter"/> (only heads of SKILL.md).</summary>
+    internal IReadOnlyList<ClaudeSkill> Skills(TimeSpan refreshAfter)
+    {
+        lock (_lock)
+        {
+            if (DateTimeOffset.UtcNow - _skillsRead < refreshAfter)
+            {
+                return _skills;
+            }
+        }
+
+        var found = ClaudeSkills.Discover(SkillRoot ?? ClaudeSkills.ConfigRoot());
+        lock (_lock)
+        {
+            _skills = found;
+            _skillsRead = DateTimeOffset.UtcNow;
+        }
+
+        return found;
+    }
 
     private string StatusLine() => _status switch
     {
@@ -233,6 +262,11 @@ public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings,
             case "checkClaudeCode":
                 await RefreshAsync(cancellationToken).ConfigureAwait(false);
                 return StatusLine();
+            case "refreshSkills":
+                var skills = Skills(TimeSpan.Zero);
+                _context?.Log.Info($"Skills: {skills.Count} found ({skills.Count(s => s.Source == SkillSource.Local)} local, "
+                    + $"{skills.Count(s => s.Source == SkillSource.ClaudeAi)} claude.ai, {skills.Count(s => s.Source == SkillSource.ClaudeAiPlugin)} plugins of claude.ai)");
+                return T.Format("Settings_SkillsRefreshed", skills.Count);
             case "checkApi":
                 var (reachable, detail) = await _api.CheckAsync(cancellationToken).ConfigureAwait(false);
                 _context?.Log.Info($"API check: reachable {reachable}");
@@ -300,7 +334,11 @@ public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings,
 
         // 1.3.0 (P3-4): the tools ue Bar allows – asked for only now, while sending; null when off or not offered.
         var tools = Prompts.UsesTools(request.ActionId) ? response.AgentTools : null;
-        var claudeRequest = Prompts.Build(request, model, options.Actions, tools);
+        // 1.4.0 (P3-5): the ticked skills – Claude Code only, in the actions that may use tools.
+        var skills = way == ClaudeWay.ClaudeCode && Prompts.UsesTools(request.ActionId) && options.Skills.Count > 0
+            ? ClaudeSkills.Chosen(Skills(TimeSpan.FromMinutes(5)), options.Skills)
+            : [];
+        var claudeRequest = Prompts.Build(request, model, options.Actions, tools, skills: skills);
         var answer = new System.Text.StringBuilder();
         var clock = Stopwatch.StartNew();
         Interlocked.Increment(ref _calls);
