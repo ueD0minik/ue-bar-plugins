@@ -286,8 +286,13 @@ internal sealed class FakeAnthropic : HttpMessageHandler
 }
 
 /// <summary>The core's side for the plugin: context with log, background work and the content actions.</summary>
-internal sealed class FakeContext : IModuleContext, IContentActions, IUiLanguageInfo
+internal sealed class FakeContext : IModuleContext, IContentActions, IUiLanguageInfo, IAssistantRoles
 {
+    /// <summary>1.5.0: what other plugins offer.</summary>
+    public IReadOnlyList<AssistantRoleEntry> Roles { get; set; } = [];
+
+    public Task<IReadOnlyList<AssistantRoleEntry>> GetAssistantRolesAsync(CancellationToken cancellationToken) => Task.FromResult(Roles);
+
     public string ModuleId => ClaudeModule.ModuleId;
 
     public IModuleBus Bus => throw new NotSupportedException();
@@ -367,6 +372,10 @@ internal sealed class FakeLog : IModuleLogger
 /// <summary>The answer window as the provider sees it.</summary>
 internal sealed class FakeResponse : IContentResponse
 {
+    public IAgentToolSession? AgentTools { get; init; }
+
+    public IAgentToolSession? RoleTools { get; init; }
+
     public StringBuilder Text { get; } = new();
 
     public string? Status { get; private set; }

@@ -282,7 +282,7 @@ internal sealed class AnthropicApi(HttpMessageHandler? handler = null, Uri? base
         {
             ["model"] = request.Model,
             ["max_tokens"] = MaxTokens,
-            ["system"] = request.System,
+            ["system"] = request.Role is { } role ? request.System + "\n\n" + role : request.System,
             ["stream"] = true,
             ["messages"] = messages,
         };

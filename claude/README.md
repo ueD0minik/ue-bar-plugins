@@ -4,7 +4,7 @@ Claude in [ue Bar](https://github.com/ueD0minik/ue-bar): ask about a screenshot,
 the text you just marked in Word – and paste the answer straight back. Chat with `Win + Alt + C`, in its own tab in the
 bar, with the tile or `c <question>` in the quick search – with images. Nothing is stored.
 
-[Deutsch](README.de.md) · needs **ue Bar 1.11.0** or newer (plugin 1.3.0; for ue Bar 1.10 use plugin 1.2.0, for 1.7–1.9 plugin 1.0.2)
+[Deutsch](README.de.md) · needs **ue Bar 1.13.0** or newer (plugin 1.5.0; for ue Bar 1.11 and 1.12 use plugin 1.4.0, for 1.10 plugin 1.2.0, for 1.7–1.9 plugin 1.0.2)
 
 ![The answer window: a question about marked text and a follow-up](images/answer-window.jpg)
 
@@ -72,6 +72,21 @@ In the chat and in "Ask …", "Explain", "Summarize" and "Text from image + ques
   `img1`, only in memory and only for this conversation. So "pin that", "copy it", "save it" (to your screenshot folder,
   only when you say so) and "what does it say" (Windows OCR) work on any of them. Pin, copy and save ask like every
   control action. A new chat forgets the IDs.
+
+## Expert roles (1.5.0)
+
+Another plugin can offer roles, e.g. the [Library plugin](../bibliothek/README.md): a folder with your own text files
+becomes "my accounting teacher". Without such a plugin nothing changes here.
+
+- **Choose:** at the top of the chat (window, tab, tile) **Role: none ▾**. The role holds for the conversation; "New chat"
+  keeps it.
+- **Quick search:** `c <short name> <question>`, e.g. `c acc What is FIFO?`. `c <question>` keeps working as before.
+- **Actions:** *Answer the question* (text and image) and *Explain* use the chosen role; *Ask Claude …* shows the
+  selector. Summarize, translate and correct work without it. Under **Settings → Actions → Role** every action can have
+  "No role" or a **fixed role** – e.g. an own action "Accounting: journal entry" that always uses it.
+- **What Claude gets:** the instruction of the role, the places of the material that fit the question, and the tools to
+  look up more. They only read, do not ask, and are there only with a role. "Tools completely off" switches them off too.
+- Works with Claude Code and with an API key. Ticked skills keep working next to a role – with Claude Code.
 
 ## Skills (1.4.0, Claude Code only)
 

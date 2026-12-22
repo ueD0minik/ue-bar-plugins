@@ -124,7 +124,7 @@
     <value>Dieses Claude Code ist zu alt für die ue Bar – bitte aktualisieren („claude update“).</value>
   </data>
   <data name="Quick_Description" xml:space="preserve">
-    <value>Claude fragen</value>
+    <value>Claude fragen (mit Rolle: c &lt;Kurzname&gt; &lt;Frage&gt;)</value>
   </data>
   <data name="Quick_Failed" xml:space="preserve">
     <value>Claude konnte nicht geöffnet werden.</value>
@@ -383,5 +383,23 @@
   </data>
   <data name="Skills_Plugin" xml:space="preserve">
     <value>claude.ai-Plugin {0}</value>
+  </data>
+  <data name="Settings_ActionRole" xml:space="preserve">
+    <value>Rolle</value>
+  </data>
+  <data name="Settings_ActionRole_Hint" xml:space="preserve">
+    <value>Rollen kommen von anderen Plugins (z. B. Bibliothek). Eine feste Rolle gilt für diese Aktion immer, egal was im Chat gewählt ist.</value>
+  </data>
+  <data name="Settings_ActionRoleRow" xml:space="preserve">
+    <value>Rolle: {0}</value>
+  </data>
+  <data name="Settings_RoleAuto" xml:space="preserve">
+    <value>Automatisch (die im Chat gewählte Rolle, bei Antworten)</value>
+  </data>
+  <data name="Settings_RoleNone" xml:space="preserve">
+    <value>Keine Rolle</value>
+  </data>
+  <data name="Settings_RoleMissing" xml:space="preserve">
+    <value>{0} (gerade nicht da)</value>
   </data>
 </root>

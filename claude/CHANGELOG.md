@@ -1,5 +1,18 @@
 # Changelog – Claude plugin
 
+## 1.5.0
+
+Needs ue Bar 1.13.0 or newer (plugin interface 1.12).
+
+- **Expert roles:** other plugins can offer roles – e.g. the new [Library plugin](../bibliothek/README.md) with your own
+  material. Choose one at the top of the chat ("Role: none ▾"); it holds for the conversation, "New chat" keeps it. Claude
+  gets the instruction of the role, the matching places of your material and – only then – the tools to look things up.
+  Works with Claude Code **and** with an API key; ticked skills keep working next to it.
+- **Quick search:** `c <short name> <question>` asks with that role, e.g. `c acc What is FIFO?`.
+- **Actions:** "Answer the question" and "Explain" use the chosen role; every action can have a fixed role
+  (Settings → Claude → Actions → Role).
+- **Skills:** "Refresh list" shows the new list at once, without leaving the page (with ue Bar 1.13.0).
+
 ## 1.4.0
 
 Runs with ue Bar 1.11.0 or newer (plugin interface 1.10); waiting, planned actions, screenshots without picking and image

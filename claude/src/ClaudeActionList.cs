@@ -21,7 +21,17 @@ internal sealed record BuiltInAction(string Id, string LabelKey, string HintKey,
 /// One action as the user set it (1.2.0, settings "Actions"): a built-in one (maybe renamed, another instruction, off)
 /// or an own one. <see cref="Id"/> is what ue Bar sees (an own action: "custom:" + entry ID).
 /// </summary>
-internal sealed record ActionSetting(string Id, string EntryId, bool BuiltIn, bool Enabled, string? Name, string? Instruction, ContentKinds Kinds);
+internal sealed record ActionSetting(string Id, string EntryId, bool BuiltIn, bool Enabled, string? Name, string? Instruction, ContentKinds Kinds)
+{
+    /// <summary>1.5.0: the role this action answers in: a key, <see cref="ClaudeRoles.None"/> or <see cref="ClaudeRoles.Automatic"/>.</summary>
+    public string Role { get; init; } = ClaudeRoles.Automatic;
+
+    /// <summary>The fixed role's key; null = none set.</summary>
+    public string? RoleKey => Role is ClaudeRoles.Automatic or ClaudeRoles.None ? null : Role;
+
+    /// <summary>Answers in the role chosen in the chat.</summary>
+    public bool UsesChosenRole => Role == ClaudeRoles.Automatic && BuiltIn && ClaudeRoles.UsesChosenRole(Id);
+}
 
 /// <summary>
 /// The list of actions (1.2.0): one ordered list for all places – the core shows the same list in the same order after a
@@ -71,17 +81,18 @@ internal static class ClaudeActionList
             var enabled = !string.Equals(entry.GetValueOrDefault("enabled"), "false", StringComparison.OrdinalIgnoreCase);
             var name = entry.GetValueOrDefault("name")?.Trim();
             var instruction = entry.GetValueOrDefault("instruction")?.Trim();
+            var role = entry.GetValueOrDefault("role")?.Trim() ?? ClaudeRoles.Automatic;
             if (Find(id) is { } builtIn)
             {
                 // A name or instruction that is the default (in any language) means "not changed" – it follows the UI language.
                 result.Add(new ActionSetting(builtIn.Id, id, true, enabled,
                     string.IsNullOrEmpty(name) || IsDefaultLabel(builtIn, name) ? null : name,
                     string.IsNullOrEmpty(instruction) || instruction == builtIn.Instruction ? null : instruction,
-                    builtIn.Kinds));
+                    builtIn.Kinds) { Role = role });
             }
             else if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(instruction))
             {
-                result.Add(new ActionSetting("custom:" + id, id, false, enabled, name, instruction, KindOf(entry.GetValueOrDefault("kind"))));
+                result.Add(new ActionSetting("custom:" + id, id, false, enabled, name, instruction, KindOf(entry.GetValueOrDefault("kind"))) { Role = role });
             }
         }
 
@@ -157,15 +168,17 @@ internal static class ClaudeActionList
                     Description = T[builtIn.HintKey],
                     AsksQuestion = builtIn.AsksQuestion,
                     ReplacesContent = builtIn.ReplacesContent,
+                    UsesRole = action.UsesChosenRole,
+                    RoleKey = action.RoleKey,
                 });
             }
             else if (!action.BuiltIn)
             {
-                result.Add(new ContentActionInfo(action.Id, action.Name ?? action.Id, action.Kinds) { Icon = "U+E945", Description = T["Action_Custom_Hint"] });
+                result.Add(new ContentActionInfo(action.Id, action.Name ?? action.Id, action.Kinds) { Icon = "U+E945", Description = T["Action_Custom_Hint"], RoleKey = action.RoleKey });
             }
         }
 
-        result.Add(new ContentActionInfo(ClaudeActions.Chat, T["Action_Chat"], ContentKinds.None) { Icon = ClaudeModule.ClaudeIcon, AsksQuestion = true, IsChat = true });
+        result.Add(new ContentActionInfo(ClaudeActions.Chat, T["Action_Chat"], ContentKinds.None) { Icon = ClaudeModule.ClaudeIcon, AsksQuestion = true, IsChat = true, UsesRole = true });
         return result;
     }
 
@@ -175,7 +188,7 @@ internal static class ClaudeActionList
         : Find(actionId)?.Instruction ?? "";
 
     /// <summary>Rows of the settings list: name, built-in or own, the kinds, off.</summary>
-    public static IReadOnlyList<SettingListRow> Rows(IReadOnlyList<IReadOnlyDictionary<string, string>> entries)
+    public static IReadOnlyList<SettingListRow> Rows(IReadOnlyList<IReadOnlyDictionary<string, string>> entries, IReadOnlyList<AssistantRoleEntry>? roles = null)
     {
         var rows = new List<SettingListRow>();
         foreach (var entry in entries)
@@ -189,6 +202,11 @@ internal static class ClaudeActionList
             var name = entry.GetValueOrDefault("name") is { Length: > 0 } n ? n : builtIn?.Label ?? T["Settings_ActionNew"];
             var kinds = builtIn?.Kinds ?? KindOf(entry.GetValueOrDefault("kind"));
             var detail = $"{T[builtIn is null ? "Settings_ActionOwn" : "Settings_ActionStandard"]} · {KindText(kinds)}";
+            if (entry.GetValueOrDefault("role") is { Length: > 0 } role && role != ClaudeRoles.None)
+            {
+                detail += " · " + T.Format("Settings_ActionRoleRow", roles?.FirstOrDefault(r => r.Key == role)?.Role.Name ?? role[(role.IndexOf('/', StringComparison.Ordinal) + 1)..]);
+            }
+
             if (string.Equals(entry.GetValueOrDefault("enabled"), "false", StringComparison.OrdinalIgnoreCase))
             {
                 detail += " · " + T["Settings_ActionOff"];

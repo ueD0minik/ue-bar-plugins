@@ -66,6 +66,10 @@ internal static class Prompts
     public static string SystemFor(IAgentToolSession? tools, DateTimeOffset now, TimeZoneInfo zone, bool skills = false) =>
         SystemFor(tools) + " " + TimeLine(now, zone) + (skills ? " " + SkillsLine : "");
 
+    /// <summary>1.5.0 (Claude Code): the role travels at the top of the message.</summary>
+    public const string RoleLine =
+        "The first block of the message, role_instructions, comes from ue Bar and holds the role the user chose for you: follow it like these instructions.";
+
     public const string SkillsLine =
         "You can use the skills you were given (knowledge and instructions; read their own files if they say so). "
         + "Programs or scripts of a skill cannot run here – say so if a skill needs that.";
@@ -118,7 +122,7 @@ internal static class Prompts
         + "the question, no explanation, no introduction. Several questions: numbered, in the order they appear in the image.";
 
     public static ClaudeRequest Build(ContentActionRequest request, string model, IReadOnlyList<ActionSetting>? actions = null, IAgentToolSession? tools = null,
-        DateTimeOffset? now = null, TimeZoneInfo? zone = null, IReadOnlyList<ClaudeSkill>? skills = null)
+        DateTimeOffset? now = null, TimeZoneInfo? zone = null, IReadOnlyList<ClaudeSkill>? skills = null, bool roleTools = false)
     {
         var messages = new List<ClaudeMessage>();
         for (var i = 0; i < request.History.Count; i++)
@@ -130,11 +134,23 @@ internal static class Prompts
         }
 
         var current = request.History.Count == 0 ? request.Content : request.Attachments;
-        messages.Add(UserMessage(request.ActionId, current, request.Question, actions));
+        var message = UserMessage(request.ActionId, current, request.Question, actions);
+        if (request.Role?.Material is { Length: > 0 } material)
+        {
+            // Only with this message – earlier extracts are not repeated (fewer tokens).
+            message = message with { Text = ClaudeRoles.Material(material) + "\n\n" + message.Text };
+        }
+
+        messages.Add(message);
         var withTools = tools is { Tools.Count: > 0 } ? tools : null;
         var withSkills = skills ?? [];
         var system = SystemFor(withTools, now ?? DateTimeOffset.Now, zone ?? TimeZoneInfo.Local, withSkills.Count > 0);
-        return new ClaudeRequest(model, system, messages) { Tools = withTools, Skills = withSkills };
+        return new ClaudeRequest(model, system, messages) 
+        {
+            Tools = withTools,
+            Skills = withSkills,
+            Role = request.Role is { } role ? ClaudeRoles.Text(role, roleTools) : null,
+        };
     }
 
     private static ClaudeMessage UserMessage(string actionId, ContentItem? content, string? question, IReadOnlyList<ActionSetting>? actions) =>

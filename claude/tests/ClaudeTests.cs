@@ -232,7 +232,7 @@ public sealed class ModuleTests
     {
         var json = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plugin.json")))!;
         Assert.Equal(ClaudeModule.ModuleId, json["id"]!.GetValue<string>());
-        Assert.Equal("1.10", json["sdkVersion"]!.GetValue<string>()); // 1.3.0: tools of ue Bar (1.1.0: chat, several images, tab template)
+        Assert.Equal("1.12", json["sdkVersion"]!.GetValue<string>()); // 1.3.0: tools of ue Bar (1.1.0: chat, several images, tab template)
         Assert.Equal("UeBar.Plugins.Claude.dll", json["entryAssembly"]!.GetValue<string>());
     }
 

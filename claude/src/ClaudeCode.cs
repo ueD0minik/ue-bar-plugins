@@ -308,11 +308,11 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
                 var settings = Path.Combine(work, SkillSettingsFile);
                 var allowedNames = skills.Concat(request.Skills.Select(s => s.Name)).Distinct(StringComparer.Ordinal).ToList();
                 await File.WriteAllTextAsync(settings, SkillSettings(allowedNames), cancellationToken).ConfigureAwait(false);
-                arguments = ArgumentsWithSkills(request.Model, OneLine(request.System), settings, allowedNames, config);
+                arguments = ArgumentsWithSkills(request.Model, OneLine(SystemOf(request)), settings, allowedNames, config);
             }
             else
             {
-                arguments = config is not null ? ArgumentsWithTools(request.Model, OneLine(request.System), config) : Arguments(request.Model, OneLine(request.System));
+                arguments = config is not null ? ArgumentsWithTools(request.Model, OneLine(SystemOf(request)), config) : Arguments(request.Model, OneLine(SystemOf(request)));
             }
 
             LastSkills = skills;
@@ -358,6 +358,13 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
         }
 
         var text = new StringBuilder();
+        if (request.Role is { } role)
+        {
+            // 1.5.0: a role has many lines and any character – on the command line (--append-system-prompt) it would lose
+            // them; the instructions there say that this block counts (Prompts.RoleLine).
+            text.AppendLine("<role_instructions>").AppendLine(role).AppendLine("</role_instructions>").AppendLine();
+        }
+
         var earlier = request.Messages.Take(Math.Max(0, request.Messages.Count - 1)).ToList();
         if (earlier.Count > 0)
         {
@@ -436,6 +443,8 @@ internal sealed class ClaudeCodeBackend(ClaudeCodeLocator locator, Func<ClaudeCo
     }
 
     /// <summary>The system prompt goes on the command line: one line, no characters cmd.exe would read.</summary>
+    internal static string SystemOf(ClaudeRequest request) => request.Role is null ? request.System : request.System + " " + Prompts.RoleLine;
+
     internal static string OneLine(string text) =>
         string.Join(' ', string.Concat(text.Where(c => c is not ('"' or '%' or '^' or '&' or '|' or '<' or '>' or '!')))
             .Split([' ', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries));

@@ -20,6 +20,9 @@ internal sealed record ClaudeRequest(string Model, string System, IReadOnlyList<
 
     /// <summary>1.4.0: the skills ticked in the settings (Claude Code only; empty: none).</summary>
     public IReadOnlyList<ClaudeSkill> Skills { get; init; } = [];
+
+    /// <summary>1.5.0: what Claude is told about the chosen role (null: none) – instructions, after <see cref="System"/>.</summary>
+    public string? Role { get; init; }
 }
 
 /// <summary>Why a call did not work – each kind has its own, understandable message.</summary>

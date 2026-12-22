@@ -93,7 +93,7 @@ internal sealed record ClaudeOptions(
     }
 
     /// <summary>The fields of the settings page; <paramref name="apiModels"/> = what the API offers (with a key), <paramref name="status"/> = line about Claude Code.</summary>
-    public static IReadOnlyList<SettingField> Fields(IReadOnlyList<ClaudeModel> apiModels, string status, bool claudeCodeInstalled, string? actionsDefault = null, IReadOnlyList<ClaudeSkill>? skills = null)
+    public static IReadOnlyList<SettingField> Fields(IReadOnlyList<ClaudeModel> apiModels, string status, bool claudeCodeInstalled, string? actionsDefault = null, IReadOnlyList<ClaudeSkill>? skills = null, IReadOnlyList<SettingChoice>? roles = null)
     {
         var models = new List<SettingChoice> { new(Automatic, T["Settings_ModelAuto"]) };
         foreach (var model in ClaudeModels.Known.Concat(apiModels).DistinctBy(m => m.Id, StringComparer.OrdinalIgnoreCase))
@@ -152,6 +152,12 @@ internal sealed record ClaudeOptions(
                     {
                         ShowWhen = "builtin=false",
                     },
+                    new("role", T["Settings_ActionRole"], SettingFieldKind.Choice, ClaudeRoles.Automatic, T["Settings_ActionRole_Hint"],
+                    [
+                        new(ClaudeRoles.Automatic, T["Settings_RoleAuto"]),
+                        new(ClaudeRoles.None, T["Settings_RoleNone"]),
+                        .. roles ?? [],
+                    ]),
                 ],
             },
             .. SkillFields(skills ?? []),

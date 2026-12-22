@@ -4,7 +4,7 @@ Claude in der [ue Bar](https://github.com/ueD0minik/ue-bar): zu einem Screenshot
 zusammenfassen, den gerade in Word markierten Text korrigieren – und die Antwort direkt wieder einfügen. Chatten mit `Win + Alt + C`,
 im eigenen Tab in der Bar, mit der Kachel oder `c <Frage>` in der Schnellsuche – mit Bildern. Nichts wird gespeichert.
 
-[English](README.md) · braucht **ue Bar 1.11.0** oder neuer (Plugin 1.3.0; für ue Bar 1.10 Plugin 1.2.0, für 1.7–1.9 Plugin 1.0.2)
+[English](README.md) · braucht **ue Bar 1.13.0** oder neuer (Plugin 1.5.0; für ue Bar 1.11 und 1.12 Plugin 1.4.0, für 1.10 Plugin 1.2.0, für 1.7–1.9 Plugin 1.0.2)
 
 ![Das Antwortfenster: eine Frage zu markiertem Text und eine Nachfrage](images/answer-window.jpg)
 
@@ -76,6 +76,22 @@ ue Bar anbietet: „Wie ist mein Akkustand?“, „Pinn mir ‚Seite 42‘ an“
   nur im Arbeitsspeicher und nur für dieses Gespräch. Damit gehen „pinn das an“, „kopier es“, „speicher es“ (in deinen
   Screenshot-Ordner, nur wenn du es sagst) und „was steht da“ (Windows-OCR) mit jedem davon. Anpinnen, Kopieren und
   Speichern fragen wie jede Steuer-Aktion. Ein neuer Chat vergisst die IDs.
+
+## Experten-Rollen (1.5.0)
+
+Ein anderes Plugin kann Rollen anbieten, z. B. die [Bibliothek](../bibliothek/README.de.md): Ein Ordner mit deinen
+eigenen Textdateien wird zu „mein Lehrer für Unternehmensrechnung“. Ohne so ein Plugin ändert sich hier nichts.
+
+- **Wählen:** oben im Chat (Fenster, Tab, Kachel) **Rolle: keine ▾**. Die Rolle gilt für das Gespräch, „Neuer Chat“
+  behält sie.
+- **Schnellsuche:** `c <Kurzname> <Frage>`, z. B. `c unco Was ist FIFO?`. `c <Frage>` geht weiter wie bisher.
+- **Aktionen:** *Frage beantworten* (Text und Bild) und *Erklären* nutzen die gewählte Rolle, *Claude fragen …* zeigt die
+  Auswahl. Zusammenfassen, Übersetzen und Korrigieren laufen ohne. Unter **Einstellungen → Aktionen → Rolle** kann jede
+  Aktion „Keine Rolle“ oder eine **feste Rolle** haben – z. B. eine eigene Aktion „UNCO: Buchungssatz“, die sie immer
+  nutzt.
+- **Was Claude bekommt:** die Anweisung der Rolle, die zur Frage passenden Stellen aus dem Stoff und die Werkzeuge zum
+  Nachschlagen. Die lesen nur, fragen nicht nach und sind nur mit Rolle da. „Werkzeuge ganz aus“ schaltet auch sie ab.
+- Geht mit Claude Code und mit API-Schlüssel. Angehakte Skills funktionieren daneben weiter – mit Claude Code.
 
 ## Skills (1.4.0, nur Claude Code)
 

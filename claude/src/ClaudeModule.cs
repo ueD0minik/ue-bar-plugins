@@ -173,7 +173,74 @@ public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings,
     // ------------------------------------------------------------------ settings
 
     public IReadOnlyList<SettingField> SettingFields =>
-        ClaudeOptions.Fields(_apiModels, StatusLine(), _status is { Installed: true }, Options.ActionsDefault, Skills(refreshAfter: TimeSpan.FromSeconds(30)));
+        ClaudeOptions.Fields(_apiModels, StatusLine(), _status is { Installed: true }, Options.ActionsDefault, Skills(refreshAfter: TimeSpan.FromSeconds(30)), RoleChoices());
+
+    // ------------------------------------------------------------------ roles (1.5.0)
+
+    private IReadOnlyList<AssistantRoleEntry> _roles = [];
+    private DateTimeOffset _rolesRead = DateTimeOffset.MinValue;
+
+    /// <summary>The roles other plugins offer – read again when older than 30 s (the user may have added a folder).</summary>
+    internal async Task<IReadOnlyList<AssistantRoleEntry>> RolesAsync(CancellationToken cancellationToken)
+    {
+        if (_context is not IAssistantRoles source)
+        {
+            return [];
+        }
+
+        lock (_lock)
+        {
+            if (DateTimeOffset.UtcNow - _rolesRead < TimeSpan.FromSeconds(30))
+            {
+                return _roles;
+            }
+        }
+
+        var found = await source.GetAssistantRolesAsync(cancellationToken).ConfigureAwait(false);
+        lock (_lock)
+        {
+            _roles = found;
+            _rolesRead = found.Count > 0 ? DateTimeOffset.UtcNow : DateTimeOffset.MinValue;
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// The roles for an action's setting. The page is asked for on a background thread and waits shortly for them; asked
+    /// for on another thread (the app's start) the known ones are enough. A chosen role that is not there now stays in the list.
+    /// </summary>
+    private List<SettingChoice> RoleChoices()
+    {
+        IReadOnlyList<AssistantRoleEntry> roles;
+        lock (_lock)
+        {
+            roles = _roles;
+        }
+
+        if (Thread.CurrentThread.IsThreadPoolThread)
+        {
+            try
+            {
+                using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(1.2));
+                var reading = RolesAsync(limit.Token);
+                if (reading.Wait(TimeSpan.FromSeconds(1.2)))
+                {
+                    roles = reading.Result;
+                }
+            }
+            catch (AggregateException)
+            {
+                // the known ones
+            }
+        }
+
+        var choices = roles.Select(r => new SettingChoice(r.Key, r.Role.Name)).ToList();
+        choices.AddRange(Options.Actions.Select(a => a.RoleKey).OfType<string>().Distinct()
+            .Where(k => choices.All(c => c.Value != k))
+            .Select(k => new SettingChoice(k, T.Format("Settings_RoleMissing", k[(k.IndexOf('/', StringComparison.Ordinal) + 1)..]))));
+        return choices;
+    }
 
     // ------------------------------------------------------------------ skills (1.4.0)
 
@@ -308,7 +375,7 @@ public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings,
     public IReadOnlyList<ContentActionInfo> ContentActions => ClaudeActionList.Infos(Options.Actions);
 
     public IReadOnlyList<SettingListRow> GetListRows(string fieldKey, IReadOnlyList<IReadOnlyDictionary<string, string>> entries) =>
-        fieldKey == ClaudeOptions.ActionsKey ? ClaudeActionList.Rows(entries) : [];
+        fieldKey == ClaudeOptions.ActionsKey ? ClaudeActionList.Rows(entries, _roles) : [];
 
     public TimeSpan ConversationIdleTimeout => Options.IdleTimeout;
 
@@ -333,12 +400,14 @@ public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings,
         response.SetStatus(T.Format(way == ClaudeWay.Api ? "Status_AskingApi" : "Status_AskingClaudeCode", ClaudeModels.LabelOf(model, _apiModels)));
 
         // 1.3.0 (P3-4): the tools ue Bar allows – asked for only now, while sending; null when off or not offered.
-        var tools = Prompts.UsesTools(request.ActionId) ? response.AgentTools : null;
+        // 1.5.0 (P4-1): with a role also its own tools; an action without other tools gets just these.
+        var roleTools = request.Role is null ? null : response.RoleTools;
+        var tools = Prompts.UsesTools(request.ActionId) ? response.AgentTools : roleTools;
         // 1.4.0 (P3-5): the ticked skills – Claude Code only, in the actions that may use tools.
         var skills = way == ClaudeWay.ClaudeCode && Prompts.UsesTools(request.ActionId) && options.Skills.Count > 0
             ? ClaudeSkills.Chosen(Skills(TimeSpan.FromMinutes(5)), options.Skills)
             : [];
-        var claudeRequest = Prompts.Build(request, model, options.Actions, tools, skills: skills);
+        var claudeRequest = Prompts.Build(request, model, options.Actions, tools, skills: skills, roleTools: roleTools is { Tools.Count: > 0 });
         var answer = new System.Text.StringBuilder();
         var clock = Stopwatch.StartNew();
         Interlocked.Increment(ref _calls);
@@ -367,7 +436,7 @@ public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings,
             throw;
         }
 
-        _context?.Log.Info($"Action {LogName(request.ActionId)} ({way}, {model}, {request.Origin}, {request.History.Count} earlier turns, {(claudeRequest.HasTools ? $"{claudeRequest.Tools!.Tools.Count} tools" : "no tools")}): {answer.Length} chars in {clock.Elapsed.TotalSeconds:0.0} s");
+        _context?.Log.Info($"Action {LogName(request.ActionId)} ({way}, {model}, {request.Origin}, {request.History.Count} earlier turns, {(claudeRequest.HasTools ? $"{claudeRequest.Tools!.Tools.Count} tools" : "no tools")}{(request.Role is null ? "" : ", with a role")}): {answer.Length} chars in {clock.Elapsed.TotalSeconds:0.0} s");
         if (request.ActionId is ClaudeActions.Translate or ClaudeActions.Correct)
         {
             response.SetResultText(Prompts.ResultOf(answer.ToString()));
@@ -378,7 +447,7 @@ public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings,
     private static string LogName(string actionId) => actionId.StartsWith("custom:", StringComparison.Ordinal) ? "custom" : actionId;
 
     /// <summary>Opens the answer window as a chat (tile, quick command); <paramref name="question"/> is sent at once.</summary>
-    internal async Task<bool> OpenChatAsync(string? question, CancellationToken cancellationToken)
+    internal async Task<bool> OpenChatAsync(string? question, CancellationToken cancellationToken, string? roleKey = null)
     {
         if (_context is not IContentActions actions)
         {
@@ -389,6 +458,7 @@ public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings,
         {
             Origin = ContentOrigin.Chat,
             Question = string.IsNullOrWhiteSpace(question) ? null : question.Trim(),
+            RoleKey = roleKey,
         }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -437,7 +507,9 @@ public sealed class ClaudeModule : IModule, IAgentToolUser, ILiveModuleSettings,
 
     public async Task<QuickCommandResult> ExecuteQuickCommandAsync(string prefix, string argument, CancellationToken cancellationToken)
     {
-        var opened = await OpenChatAsync(argument, cancellationToken).ConfigureAwait(false);
+        // 1.5.0: "c acc How do I …" – the first word may be a role's short name, for this conversation.
+        var (role, question) = ClaudeRoles.Split(argument, string.IsNullOrWhiteSpace(argument) ? [] : await RolesAsync(cancellationToken).ConfigureAwait(false));
+        var opened = await OpenChatAsync(question, cancellationToken, role?.Key).ConfigureAwait(false);
         return new QuickCommandResult(opened, opened ? T["Quick_Opened"] : T["Quick_Failed"]);
     }
 
