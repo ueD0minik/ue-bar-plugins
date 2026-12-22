@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Bibliothek</value>
+  </data>
+  <data name="Problem_NotText" xml:space="preserve">
+    <value>⚠ {0}: Datei nicht als Text lesbar</value>
+  </data>
+  <data name="Problem_TooLarge" xml:space="preserve">
+    <value>⚠ {0}: Datei ist größer als 8 MB – teil sie auf</value>
+  </data>
+  <data name="Problem_Unreadable" xml:space="preserve">
+    <value>⚠ {0}: Datei lässt sich gerade nicht öffnen (in Benutzung, nicht heruntergeladen oder keine Rechte)</value>
+  </data>
+  <data name="Role_Files" xml:space="preserve">
+    <value>{0} Dateien</value>
+  </data>
+  <data name="Role_Index" xml:space="preserve">
+    <value>Index aktuell, {0} Abschnitte</value>
+  </data>
+  <data name="Role_NoFiles" xml:space="preserve">
+    <value>Noch keine Textdateien (.txt, .md) im Ordner – die Rolle geht, aber ohne Stoff.</value>
+  </data>
+  <data name="Role_OneFile" xml:space="preserve">
+    <value>1 Datei</value>
+  </data>
+  <data name="Role_OtherFiles" xml:space="preserve">
+    <value>Ignoriert, weil kein Text (z. B. PDF, Word): {0} – vorher als Text speichern</value>
+  </data>
+  <data name="Role_OwnContents" xml:space="preserve">
+    <value>Nutzt dein eigenes inhaltsverzeichnis.txt</value>
+  </data>
+  <data name="Role_OwnContentsOlder" xml:space="preserve">
+    <value>Nutzt dein eigenes inhaltsverzeichnis.txt – es gibt neuere Dateien, prüf ob die Zeilen noch stimmen</value>
+  </data>
+  <data name="Role_Short" xml:space="preserve">
+    <value>Kurzname: {0}</value>
+  </data>
+  <data name="Settings_Extracts" xml:space="preserve">
+    <value>Treffer automatisch mitschicken</value>
+  </data>
+  <data name="Settings_Extracts_Hint" xml:space="preserve">
+    <value>Sucht deine Frage auf diesem PC im Stoff und schickt die 3 besten Stellen gleich mit. Der Assistent muss dann oft nicht selbst nachschlagen – das ist schneller und spart Tokens.</value>
+  </data>
+  <data name="Settings_Folder" xml:space="preserve">
+    <value>Ordner</value>
+  </data>
+  <data name="Settings_FolderFailed" xml:space="preserve">
+    <value>Der Ordner ließ sich nicht anlegen oder öffnen: {0}</value>
+  </data>
+  <data name="Settings_Folder_New" xml:space="preserve">
+    <value>Neuer Ordner</value>
+  </data>
+  <data name="Settings_Folder_Roles" xml:space="preserve">
+    <value>Rollen: {0}</value>
+  </data>
+  <data name="Settings_Folders" xml:space="preserve">
+    <value>Weitere Bibliotheksordner</value>
+  </data>
+  <data name="Settings_Folders_Add" xml:space="preserve">
+    <value>Ordner hinzufügen</value>
+  </data>
+  <data name="Settings_Folders_Hint" xml:space="preserve">
+    <value>Z. B. ein Ordner in OneDrive mit einem Ordner je Rolle, oder direkt der Ordner einer Rolle mit rolle.txt.</value>
+  </data>
+  <data name="Settings_Found" xml:space="preserve">
+    <value>Rollen gefunden: {0}</value>
+  </data>
+  <data name="Settings_NoCache" xml:space="preserve">
+    <value>Noch keines da – erst eine Rolle anlegen und die Liste aktualisieren.</value>
+  </data>
+  <data name="Settings_NoRoles" xml:space="preserve">
+    <value>Noch keine Rollen: „Ordner öffnen“, einen Ordner fürs Thema anlegen, Textdateien hineinlegen, dann „Liste aktualisieren“.</value>
+  </data>
+  <data name="Settings_OpenCache" xml:space="preserve">
+    <value>Erzeugte Inhaltsverzeichnisse zeigen</value>
+  </data>
+  <data name="Settings_OpenCache_Hint" xml:space="preserve">
+    <value>Guter Anfang für ein eigenes: inhaltsverzeichnis.txt in den Ordner der Rolle kopieren und ändern.</value>
+  </data>
+  <data name="Settings_OpenFolder" xml:space="preserve">
+    <value>Ordner öffnen</value>
+  </data>
+  <data name="Settings_Privacy" xml:space="preserve">
+    <value>Dein Stoff</value>
+  </data>
+  <data name="Settings_Privacy_Hint" xml:space="preserve">
+    <value>Dateien und Index bleiben auf diesem PC (oder Stick). An den Assistenten (z. B. Claude) gehen nur die Stellen, die für eine Frage gebraucht werden. Leg nur hinein, was du selbst nutzen darfst, und gib den Ordner nicht weiter.</value>
+  </data>
+  <data name="Settings_Reading" xml:space="preserve">
+    <value>Die Ordner werden gerade gelesen – gleich noch einmal „Liste aktualisieren“.</value>
+  </data>
+  <data name="Settings_Rebuild" xml:space="preserve">
+    <value>Index neu aufbauen</value>
+  </data>
+  <data name="Settings_Rebuild_Hint" xml:space="preserve">
+    <value>Normalerweise nicht nötig: Geänderte Dateien werden von selbst bemerkt.</value>
+  </data>
+  <data name="Settings_Rebuilding" xml:space="preserve">
+    <value>Wird im Hintergrund aufgebaut – bei viel Stoff dauert das etwas.</value>
+  </data>
+  <data name="Settings_Rebuilt" xml:space="preserve">
+    <value>Fertig – Rollen: {0}, Dateien: {1}</value>
+  </data>
+  <data name="Settings_RebuiltProblems" xml:space="preserve">
+    <value>Fertig – Rollen: {0}, Dateien: {1}, nicht lesbar: {2} (siehe Liste)</value>
+  </data>
+  <data name="Settings_Refresh" xml:space="preserve">
+    <value>Liste aktualisieren</value>
+  </data>
+  <data name="Settings_Roles" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
+  <data name="Settings_Roles_Hint" xml:space="preserve">
+    <value>Jeder Ordner mit Textdateien (.txt, .md) in {0} ist eine Rolle. Eine rolle.txt darin kann Name, Kurzname und Anweisung festlegen. Die Rolle wählst du oben im Chat oder mit „c &lt;Kurzname&gt; &lt;Frage&gt;“.</value>
+  </data>
+  <data name="Settings_Sources" xml:space="preserve">
+    <value>Quelle nennen</value>
+  </data>
+  <data name="Settings_Sources_Hint" xml:space="preserve">
+    <value>Antworten enden mit einer kurzen Zeile wie „Quelle: kapitel-03, Abschnitt 3.2“.</value>
+  </data>
+  <data name="Step_Contents" xml:space="preserve">
+    <value>Schaut ins Inhaltsverzeichnis</value>
+  </data>
+  <data name="Step_Read" xml:space="preserve">
+    <value>Liest: {0}</value>
+  </data>
+  <data name="Step_Search" xml:space="preserve">
+    <value>Sucht: {0}</value>
+  </data>
+</root>

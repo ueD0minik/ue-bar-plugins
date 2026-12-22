@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="Problem_NotText" xml:space="preserve">
+    <value>⚠ {0}: file can not be read as text</value>
+  </data>
+  <data name="Problem_TooLarge" xml:space="preserve">
+    <value>⚠ {0}: file is larger than 8 MB – split it</value>
+  </data>
+  <data name="Problem_Unreadable" xml:space="preserve">
+    <value>⚠ {0}: file can not be opened right now (in use, not downloaded or no permission)</value>
+  </data>
+  <data name="Role_Files" xml:space="preserve">
+    <value>{0} files</value>
+  </data>
+  <data name="Role_Index" xml:space="preserve">
+    <value>Index up to date, {0} sections</value>
+  </data>
+  <data name="Role_NoFiles" xml:space="preserve">
+    <value>No text files (.txt, .md) in this folder yet – the role works, but without material.</value>
+  </data>
+  <data name="Role_OneFile" xml:space="preserve">
+    <value>1 file</value>
+  </data>
+  <data name="Role_OtherFiles" xml:space="preserve">
+    <value>Ignored, because not text (e.g. PDF, Word): {0} – save as text first</value>
+  </data>
+  <data name="Role_OwnContents" xml:space="preserve">
+    <value>Uses your own inhaltsverzeichnis.txt</value>
+  </data>
+  <data name="Role_OwnContentsOlder" xml:space="preserve">
+    <value>Uses your own inhaltsverzeichnis.txt – files are newer, check whether its line numbers still fit</value>
+  </data>
+  <data name="Role_Short" xml:space="preserve">
+    <value>short name: {0}</value>
+  </data>
+  <data name="Settings_Extracts" xml:space="preserve">
+    <value>Send matches automatically</value>
+  </data>
+  <data name="Settings_Extracts_Hint" xml:space="preserve">
+    <value>Looks up your question on this PC and sends the 3 best places along. The assistant then often needs no look-up of its own, which is faster and saves tokens.</value>
+  </data>
+  <data name="Settings_Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="Settings_FolderFailed" xml:space="preserve">
+    <value>The folder could not be created or opened: {0}</value>
+  </data>
+  <data name="Settings_Folder_New" xml:space="preserve">
+    <value>New folder</value>
+  </data>
+  <data name="Settings_Folder_Roles" xml:space="preserve">
+    <value>Roles: {0}</value>
+  </data>
+  <data name="Settings_Folders" xml:space="preserve">
+    <value>Further library folders</value>
+  </data>
+  <data name="Settings_Folders_Add" xml:space="preserve">
+    <value>Add folder</value>
+  </data>
+  <data name="Settings_Folders_Hint" xml:space="preserve">
+    <value>E.g. a folder in OneDrive with one folder per role, or the folder of a single role with a rolle.txt.</value>
+  </data>
+  <data name="Settings_Found" xml:space="preserve">
+    <value>Roles found: {0}</value>
+  </data>
+  <data name="Settings_NoCache" xml:space="preserve">
+    <value>There is none yet – choose a role and ask something first.</value>
+  </data>
+  <data name="Settings_NoRoles" xml:space="preserve">
+    <value>No roles yet: "Open folder", make a folder for the subject, put text files into it, then "Refresh list".</value>
+  </data>
+  <data name="Settings_OpenCache" xml:space="preserve">
+    <value>Show generated tables of contents</value>
+  </data>
+  <data name="Settings_OpenCache_Hint" xml:space="preserve">
+    <value>A good start for your own: copy inhaltsverzeichnis.txt into the folder of the role and change it.</value>
+  </data>
+  <data name="Settings_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="Settings_Privacy" xml:space="preserve">
+    <value>Your material</value>
+  </data>
+  <data name="Settings_Privacy_Hint" xml:space="preserve">
+    <value>Files and index stay on this PC (or stick). The assistant (e.g. Claude) only gets the places used for a question. Put in only what you may use yourself, and do not pass the folder on.</value>
+  </data>
+  <data name="Settings_Reading" xml:space="preserve">
+    <value>The folders are being read – press "Refresh list" in a moment.</value>
+  </data>
+  <data name="Settings_Rebuild" xml:space="preserve">
+    <value>Rebuild index</value>
+  </data>
+  <data name="Settings_Rebuild_Hint" xml:space="preserve">
+    <value>Normally not needed: changed files are noticed on their own.</value>
+  </data>
+  <data name="Settings_Rebuilding" xml:space="preserve">
+    <value>Is being built in the background – this takes a moment with a lot of material.</value>
+  </data>
+  <data name="Settings_Rebuilt" xml:space="preserve">
+    <value>Done – roles: {0}, files: {1}</value>
+  </data>
+  <data name="Settings_RebuiltProblems" xml:space="preserve">
+    <value>Done – roles: {0}, files: {1}, not readable: {2} (see the list)</value>
+  </data>
+  <data name="Settings_Refresh" xml:space="preserve">
+    <value>Refresh list</value>
+  </data>
+  <data name="Settings_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Settings_Roles_Hint" xml:space="preserve">
+    <value>Every folder with text files (.txt, .md) in {0} is a role. A rolle.txt in it can hold name, short name and instruction. Choose the role at the top of the chat, or type "c &lt;short name&gt; &lt;question&gt;".</value>
+  </data>
+  <data name="Settings_Sources" xml:space="preserve">
+    <value>Name the source</value>
+  </data>
+  <data name="Settings_Sources_Hint" xml:space="preserve">
+    <value>Answers end with a short line like "Source: chapter-03, section 3.2".</value>
+  </data>
+  <data name="Step_Contents" xml:space="preserve">
+    <value>Looks at the table of contents</value>
+  </data>
+  <data name="Step_Read" xml:space="preserve">
+    <value>Reads: {0}</value>
+  </data>
+  <data name="Step_Search" xml:space="preserve">
+    <value>Searches: {0}</value>
+  </data>
+</root>

@@ -1,0 +1,17 @@
+{
+  "id": "bibliothek",
+  "name": {
+    "en": "Library",
+    "de": "Bibliothek"
+  },
+  "description": {
+    "en": "Expert roles with your own material: put text files into a folder, choose the role in the chat of an assistant such as Claude – it looks up only the matching passages. Everything stays on your PC except what a question needs.",
+    "de": "Experten-Rollen mit deinem eigenen Stoff: Textdateien in einen Ordner legen, die Rolle im Chat eines Assistenten wie Claude wählen – er schlägt nur die passenden Stellen nach. Alles bleibt auf deinem PC, außer was eine Frage braucht."
+  },
+  "version": "1.0.0",
+  "author": "Dominik Poschinger",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/ueD0minik/ue-bar-plugins/tree/main/bibliothek",
+  "sdkVersion": "1.12",
+  "entryAssembly": "UeBar.Plugins.Bibliothek.dll"
+}

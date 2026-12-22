@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plugin "bibliothek" (Library) for ue Bar: roles with the user's own material from text files, for the chat of an
+       assistant plugin such as Claude. References only the UeBar.Sdk package. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>UeBar.Plugins.Bibliothek</RootNamespace>
+    <AssemblyName>UeBar.Plugins.Bibliothek</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UeBar.Sdk" Version="$(UeBarSdkVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="UeBar.Plugins.Bibliothek.Tests" />
+  </ItemGroup>
+</Project>
